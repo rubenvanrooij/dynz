@@ -66,4 +66,39 @@ describe("isDeepEqualValue", () => {
     expect(isDeepEqualValue(Number.NaN, Number.NaN)).toBe(true);
     expect(isDeepEqualValue(Number.NaN, 0)).toBe(false);
   });
+
+  it("treats holes in sparse arrays as undefined, regardless of side", () => {
+    // biome-ignore lint/suspicious/noSparseArray: testing sparse arrays
+    const sparse = [, 1];
+    expect(isDeepEqualValue(sparse, [5, 1])).toBe(false);
+    expect(isDeepEqualValue([5, 1], sparse)).toBe(false);
+    expect(isDeepEqualValue(sparse, [undefined, 1])).toBe(true);
+  });
+
+  it("compares a date with its ISO string", () => {
+    expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "2026-03-01T00:00:00.000Z")).toBe(true);
+    expect(isDeepEqualValue("2026-03-01T00:00:00.000Z", d("2026-03-01T00:00:00Z"))).toBe(true);
+    expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "2026-03-01T00:00:01.000Z")).toBe(false);
+  });
+
+  it("handles invalid dates", () => {
+    expect(isDeepEqualValue(d("invalid"), d("invalid"))).toBe(true);
+    expect(isDeepEqualValue(d("invalid"), d("2026-03-01T00:00:00Z"))).toBe(false);
+    expect(isDeepEqualValue(d("invalid"), {})).toBe(false);
+    expect(isDeepEqualValue({}, d("invalid"))).toBe(false);
+    expect(isDeepEqualValue(d("invalid"), null)).toBe(false);
+  });
+
+  it("compares non-plain objects by their JSON text", () => {
+    expect(isDeepEqualValue(new URL("https://a.example/"), new URL("https://a.example/"))).toBe(true);
+    expect(isDeepEqualValue(new URL("https://a.example/"), new URL("https://b.example/"))).toBe(false);
+    expect(isDeepEqualValue(new URL("https://a.example/"), {})).toBe(false);
+    expect(isDeepEqualValue({}, new URL("https://a.example/"))).toBe(false);
+  });
+
+  it("treats objects without a prototype as plain objects", () => {
+    const bare = Object.assign(Object.create(null), { x: 1, y: 2 });
+    expect(isDeepEqualValue(bare, { y: 2, x: 1 })).toBe(true);
+    expect(isDeepEqualValue(bare, { x: 1, y: 3 })).toBe(false);
+  });
 });

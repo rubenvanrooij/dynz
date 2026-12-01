@@ -18,8 +18,17 @@ export function isEqualValue(left: unknown, right: unknown): boolean {
   return left === right;
 }
 
+function isObjectValue(value: unknown): value is object {
+  return typeof value === "object" && value !== null;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value) && !isDate(value);
+  if (!isObjectValue(value) || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 function definedKeys(value: Record<string, unknown>): string[] {
@@ -28,11 +37,13 @@ function definedKeys(value: Record<string, unknown>): string[] {
 
 /**
  * Structural equality, used to decide whether a value that is not mutable has changed:
- * - objects are equal when they have the same members with equal values, in any order
+ * - arrays are equal when they have equal elements in the same order (holes count as `undefined`);
+ * - plain objects are equal when they have the same members with equal values, in any order
  *   (members whose value is `undefined` are ignored, as in JSON);
- * - arrays are equal when they have equal elements in the same order;
- * - everything else falls back to {@link isEqualValue} (dates by instant, primitives by identity),
- *   with `NaN` equal to `NaN`.
+ * - two `Date` objects are equal when they denote the same instant (two invalid dates are equal);
+ *   a date and another value are compared with {@link isEqualValue};
+ * - other objects (class instances such as `URL`) are compared by their JSON text, as before;
+ * - primitives are compared by identity, with `NaN` equal to `NaN`.
  */
 export function isDeepEqualValue(left: unknown, right: unknown): boolean {
   if (Array.isArray(left) || Array.isArray(right)) {
@@ -40,15 +51,21 @@ export function isDeepEqualValue(left: unknown, right: unknown): boolean {
       Array.isArray(left) &&
       Array.isArray(right) &&
       left.length === right.length &&
-      left.every((item, index) => isDeepEqualValue(item, right[index]))
+      Array.from({ length: left.length }, (_, index) => index).every((index) =>
+        isDeepEqualValue(left[index], right[index])
+      )
     );
   }
 
-  if (isPlainObject(left) || isPlainObject(right)) {
-    if (!isPlainObject(left) || !isPlainObject(right)) {
-      return false;
-    }
+  if (left instanceof Date && right instanceof Date) {
+    return Object.is(left.getTime(), right.getTime());
+  }
 
+  if (left instanceof Date || right instanceof Date) {
+    return isEqualValue(left, right);
+  }
+
+  if (isPlainObject(left) && isPlainObject(right)) {
     const leftKeys = definedKeys(left);
     const rightKeys = definedKeys(right);
 
@@ -58,5 +75,9 @@ export function isDeepEqualValue(left: unknown, right: unknown): boolean {
     );
   }
 
-  return isEqualValue(left, right) || (Number.isNaN(left) && Number.isNaN(right));
+  if (isObjectValue(left) || isObjectValue(right)) {
+    return JSON.stringify(left) === JSON.stringify(right);
+  }
+
+  return left === right || (Number.isNaN(left) && Number.isNaN(right));
 }
