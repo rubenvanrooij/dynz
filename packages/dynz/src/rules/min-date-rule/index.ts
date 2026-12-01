@@ -41,6 +41,6 @@ export const minDateRule: RuleFn<
     : {
         code: "min_date",
         min,
-        message: `The value ${value} for schema ${path} is before or on ${min}`,
+        message: `The value ${value} for schema ${path} should be on or after ${min}`,
       };
 };

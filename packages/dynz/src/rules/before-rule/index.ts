@@ -45,6 +45,6 @@ export const beforeRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, Be
     : {
         code: "before",
         before,
-        message: `The value ${value} for schema ${path} is after ${before}`,
+        message: `The value ${value} for schema ${path} should be before ${before}`,
       };
 };

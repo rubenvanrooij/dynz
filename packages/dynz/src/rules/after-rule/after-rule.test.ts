@@ -73,7 +73,7 @@ describe("afterRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("after");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("before");
+    expect(result?.message).toContain("should be after");
   });
 
   it("should return undefined when resolved after is undefined", () => {
@@ -103,7 +103,7 @@ describe("afterRule validator", () => {
     });
 
     expect(result?.message).toContain("$.usebirthDate");
-    expect(result?.message).toContain("before");
+    expect(result?.message).toContain("should be after");
     expect(result?.code).toBe("after");
   });
 });

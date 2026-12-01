@@ -73,7 +73,7 @@ describe("beforeRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("before");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("after");
+    expect(result?.message).toContain("should be before");
   });
 
   it("should return undefined when resolved before is undefined", () => {
@@ -103,7 +103,7 @@ describe("beforeRule validator", () => {
     });
 
     expect(result?.message).toContain("$.deadline");
-    expect(result?.message).toContain("after");
+    expect(result?.message).toContain("should be before");
     expect(result?.code).toBe("before");
   });
 });
