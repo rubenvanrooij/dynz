@@ -207,7 +207,7 @@ function createFluent<TFields extends Record<string, Schema>, TRules extends Rul
     setPrivate: <P extends boolean>(value: P) => setProp("private", value),
     setResources: <R extends Record<string, Resource>>(resources: R) => setProp("resources", resources),
     setDefault: <V extends ObjectDefaultValue<TFields>>(value: V) => setProp("default", value),
-    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", config),
+    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
   } as ObjectFluent<TFields, TRules, TProps>;
