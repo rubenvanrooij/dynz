@@ -1,4 +1,4 @@
-import { type OptionsValue, type Schema, type SchemaMeta, SchemaType } from "dynz";
+import { type OptionsValue, type Schema, SchemaType } from "dynz";
 import { applyRules } from "./convert-rules";
 import { reportIssue } from "./report-issue";
 import type { ConversionContext, JsonSchema } from "./types";
@@ -153,7 +153,7 @@ function applyDefault(schema: Schema, jsonSchema: JsonSchema): void {
 }
 
 function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
-  const meta = (schema as { meta?: SchemaMeta }).meta;
+  const meta = schema.meta;
   if (!meta) {
     return;
   }
