@@ -8,6 +8,17 @@ function escapeRegExp(value: string): string {
 }
 
 /**
+ * Dates are equal when they denote the same instant, but JSON Schema "const" compares strings exactly:
+ * "2026-03-01T12:00:00+02:00" and "2026-03-01T10:00:00Z" are the same instant yet different strings.
+ */
+function reportDateEquality(context: ConversionContext, ruleType: "equals" | "not_equals"): void {
+  reportIssue(
+    context,
+    `"${ruleType}" rule on a date has no JSON Schema equivalent (date comparisons aren't representable).`
+  );
+}
+
+/**
  * Writes a keyword, preserving whatever constraint is already there.
  *
  * Several dynz rules map onto the same JSON Schema keyword: two `regex` rules both want
@@ -142,6 +153,10 @@ export function applyRule(
     }
 
     case "equals": {
+      if (schemaType === "date") {
+        reportDateEquality(context, rule.type);
+        break;
+      }
       const equals = resolveStatic(rule.equals);
       if (equals.ok) {
         setKeyword(jsonSchema, "const", equals.value);
@@ -152,6 +167,10 @@ export function applyRule(
     }
 
     case "not_equals": {
+      if (schemaType === "date") {
+        reportDateEquality(context, rule.type);
+        break;
+      }
       const notEquals = resolveStatic(rule.notEquals);
       if (notEquals.ok) {
         setKeyword(jsonSchema, "not", { const: notEquals.value });
