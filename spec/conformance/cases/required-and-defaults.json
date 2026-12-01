@@ -1,0 +1,52 @@
+{
+  "description": "Required, optional, defaults and null handling",
+  "spec": "01-data-model.md#13-common-schema-members",
+  "cases": [
+    {
+      "description": "required by default",
+      "schema": { "type": "string" },
+      "tests": [
+        { "description": "no value", "valid": false, "errors": [{ "path": "$", "code": "required" }] },
+        { "description": "null", "value": null, "valid": false, "errors": [{ "path": "$", "code": "required" }] }
+      ]
+    },
+    {
+      "description": "optional",
+      "schema": { "type": "string", "required": false },
+      "tests": [
+        { "description": "no value", "valid": true },
+        { "description": "null is treated as no value", "value": null, "valid": true },
+        { "description": "value is still type checked", "value": 1, "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "default satisfies required",
+      "schema": { "type": "number", "default": 5 },
+      "tests": [
+        { "description": "no value uses default", "valid": true, "output": 5 },
+        { "description": "null uses default", "value": null, "valid": true, "output": 5 },
+        { "description": "supplied value wins", "value": 0, "valid": true, "output": 0 }
+      ]
+    },
+    {
+      "description": "default on a nested field",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "name": { "type": "string" },
+          "role": { "type": "string", "default": "user" }
+        }
+      },
+      "tests": [
+        { "description": "missing field gets default", "value": { "name": "a" }, "valid": true, "output": { "name": "a", "role": "user" } }
+      ]
+    },
+    {
+      "description": "date default is an RFC 3339 string",
+      "schema": { "type": "date", "default": "2024-03-01T00:00:00.000Z" },
+      "tests": [
+        { "description": "no value uses default", "valid": true, "output": "2024-03-01T00:00:00.000Z" }
+      ]
+    }
+  ]
+}

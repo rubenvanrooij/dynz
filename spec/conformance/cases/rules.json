@@ -1,0 +1,284 @@
+{
+  "description": "Rules",
+  "spec": "05-rules.md",
+  "cases": [
+    {
+      "description": "min / max",
+      "schema": { "type": "number", "rules": [{ "type": "min", "min": { "type": "st", "value": 1 } }, { "type": "max", "max": { "type": "st", "value": 10 } }] },
+      "tests": [
+        { "description": "lower bound is inclusive", "value": 1, "valid": true, "output": 1 },
+        { "description": "upper bound is inclusive", "value": 10, "valid": true, "output": 10 },
+        { "description": "below min", "value": 0, "valid": false, "errors": [{ "path": "$", "code": "min" }] },
+        { "description": "above max", "value": 11, "valid": false, "errors": [{ "path": "$", "code": "max" }] }
+      ]
+    },
+    {
+      "description": "static parameter is converted to the expected type",
+      "schema": { "type": "number", "rules": [{ "type": "min", "min": { "type": "st", "value": "5" } }] },
+      "tests": [
+        { "description": "below converted min", "value": 4, "valid": false, "errors": [{ "path": "$", "code": "min" }] },
+        { "description": "at converted min", "value": 5, "valid": true, "output": 5 }
+      ]
+    },
+    {
+      "description": "max_precision",
+      "schema": { "type": "number", "rules": [{ "type": "max_precision", "maxPrecision": { "type": "st", "value": 2 } }] },
+      "tests": [
+        { "description": "two decimals", "value": 1.25, "valid": true, "output": 1.25 },
+        { "description": "integer", "value": 3, "valid": true, "output": 3 },
+        { "description": "three decimals", "value": 1.255, "valid": false, "errors": [{ "path": "$", "code": "max_precision" }] }
+      ]
+    },
+    {
+      "description": "min_length / max_length on strings",
+      "schema": { "type": "string", "rules": [{ "type": "min_length", "min": { "type": "st", "value": 2 } }, { "type": "max_length", "max": { "type": "st", "value": 3 } }] },
+      "tests": [
+        { "description": "in range", "value": "abc", "valid": true, "output": "abc" },
+        { "description": "too short", "value": "a", "valid": false, "errors": [{ "path": "$", "code": "min_length" }] },
+        { "description": "too long", "value": "abcd", "valid": false, "errors": [{ "path": "$", "code": "max_length" }] }
+      ]
+    },
+    {
+      "description": "min_length / max_length on arrays",
+      "schema": { "type": "array", "schema": { "type": "number" }, "rules": [{ "type": "min_length", "min": { "type": "st", "value": 1 } }, { "type": "max_length", "max": { "type": "st", "value": 2 } }] },
+      "tests": [
+        { "description": "in range", "value": [1, 2], "valid": true, "output": [1, 2] },
+        { "description": "empty", "value": [], "valid": false, "errors": [{ "path": "$", "code": "min_length" }] },
+        { "description": "too many", "value": [1, 2, 3], "valid": false, "errors": [{ "path": "$", "code": "max_length" }] }
+      ]
+    },
+    {
+      "description": "includes / not_includes",
+      "schema": { "type": "string", "rules": [{ "type": "includes", "includes": { "type": "st", "value": "@" } }, { "type": "not_includes", "notIncludes": { "type": "st", "value": " " } }] },
+      "tests": [
+        { "description": "contains @, no space", "value": "a@b", "valid": true, "output": "a@b" },
+        { "description": "missing @", "value": "ab", "valid": false, "errors": [{ "path": "$", "code": "includes" }] },
+        { "description": "contains space", "value": "a @b", "valid": false, "errors": [{ "path": "$", "code": "not_includes" }] }
+      ]
+    },
+    {
+      "description": "includes on arrays uses strict element equality",
+      "schema": { "type": "array", "schema": { "type": "number" }, "rules": [{ "type": "includes", "includes": { "type": "st", "value": 2 } }] },
+      "tests": [
+        { "description": "has element", "value": [1, 2], "valid": true, "output": [1, 2] },
+        { "description": "no element", "value": [1, 3], "valid": false, "errors": [{ "path": "$", "code": "includes" }] }
+      ]
+    },
+    {
+      "description": "equals / not_equals",
+      "schema": { "type": "string", "rules": [{ "type": "not_equals", "notEquals": { "type": "st", "value": "b" } }, { "type": "equals", "equals": { "type": "st", "value": "a" } }] },
+      "tests": [
+        { "description": "equal", "value": "a", "valid": true, "output": "a" },
+        { "description": "forbidden value", "value": "b", "valid": false, "errors": [{ "path": "$", "code": "not_equals" }] },
+        { "description": "other value", "value": "c", "valid": false, "errors": [{ "path": "$", "code": "equals" }] }
+      ]
+    },
+    {
+      "description": "one_of / not_one_of",
+      "schema": {
+        "type": "string",
+        "rules": [
+          { "type": "not_one_of", "values": [{ "type": "st", "value": "x" }] },
+          { "type": "one_of", "values": [{ "type": "st", "value": "a" }, { "type": "st", "value": "b" }] }
+        ]
+      },
+      "tests": [
+        { "description": "listed", "value": "b", "valid": true, "output": "b" },
+        { "description": "excluded", "value": "x", "valid": false, "errors": [{ "path": "$", "code": "not_one_of" }] },
+        { "description": "not listed", "value": "c", "valid": false, "errors": [{ "path": "$", "code": "one_of" }] }
+      ]
+    },
+    {
+      "description": "regex with flags",
+      "schema": { "type": "string", "rules": [{ "type": "regex", "regex": "^ab+c$", "flags": "i" }] },
+      "tests": [
+        { "description": "matches", "value": "ABBC", "valid": true, "output": "ABBC" },
+        { "description": "does not match", "value": "ac", "valid": false, "errors": [{ "path": "$", "code": "regex" }] }
+      ]
+    },
+    {
+      "description": "regex matches anywhere without anchors",
+      "schema": { "type": "string", "rules": [{ "type": "regex", "regex": "[0-9]" }] },
+      "tests": [
+        { "description": "digit in the middle", "value": "ab1cd", "valid": true, "output": "ab1cd" },
+        { "description": "no digit", "value": "abcd", "valid": false, "errors": [{ "path": "$", "code": "regex" }] }
+      ]
+    },
+    {
+      "description": "email",
+      "schema": { "type": "string", "rules": [{ "type": "email" }] },
+      "tests": [
+        { "description": "simple", "value": "a@example.com", "valid": true, "output": "a@example.com" },
+        { "description": "plus, dot and upper case", "value": "First.Last+tag@Sub.Example.co", "valid": true, "output": "First.Last+tag@Sub.Example.co" },
+        { "description": "no at sign", "value": "example.com", "valid": false, "errors": [{ "path": "$", "code": "email" }] },
+        { "description": "leading dot", "value": ".a@example.com", "valid": false, "errors": [{ "path": "$", "code": "email" }] },
+        { "description": "double dot", "value": "a..b@example.com", "valid": false, "errors": [{ "path": "$", "code": "email" }] },
+        { "description": "trailing dot in local part", "value": "a.@example.com", "valid": false, "errors": [{ "path": "$", "code": "email" }] },
+        { "description": "one-letter top-level domain", "value": "a@example.c", "valid": false, "errors": [{ "path": "$", "code": "email" }] },
+        { "description": "no domain dot", "value": "a@localhost", "valid": false, "errors": [{ "path": "$", "code": "email" }] }
+      ]
+    },
+    {
+      "description": "is_numeric",
+      "schema": { "type": "string", "rules": [{ "type": "is_numeric" }] },
+      "tests": [
+        { "description": "integer", "value": "12", "valid": true, "output": "12" },
+        { "description": "decimal", "value": "-1.5", "valid": true, "output": "-1.5" },
+        { "description": "empty string", "value": "", "valid": false, "errors": [{ "path": "$", "code": "is_numeric" }] },
+        { "description": "letters", "value": "12a", "valid": false, "errors": [{ "path": "$", "code": "is_numeric" }] }
+      ]
+    },
+    {
+      "description": "min_date / max_date are inclusive",
+      "schema": {
+        "type": "date",
+        "coerce": true,
+        "rules": [
+          { "type": "min_date", "min": { "type": "st", "value": "2024-01-01T00:00:00Z" } },
+          { "type": "max_date", "max": { "type": "st", "value": "2024-12-31T00:00:00Z" } }
+        ]
+      },
+      "tests": [
+        { "description": "on min", "value": "2024-01-01T00:00:00Z", "valid": true, "output": "2024-01-01T00:00:00.000Z" },
+        { "description": "on max", "value": "2024-12-31T00:00:00Z", "valid": true, "output": "2024-12-31T00:00:00.000Z" },
+        { "description": "before min", "value": "2023-12-31T23:59:59Z", "valid": false, "errors": [{ "path": "$", "code": "min_date" }] },
+        { "description": "after max", "value": "2024-12-31T00:00:01Z", "valid": false, "errors": [{ "path": "$", "code": "max_date" }] }
+      ]
+    },
+    {
+      "description": "after / before are exclusive",
+      "schema": {
+        "type": "date",
+        "coerce": true,
+        "rules": [
+          { "type": "after", "after": { "type": "st", "value": "2024-01-01T00:00:00Z" } },
+          { "type": "before", "before": { "type": "st", "value": "2024-02-01T00:00:00Z" } }
+        ]
+      },
+      "tests": [
+        { "description": "between", "value": "2024-01-15T00:00:00Z", "valid": true, "output": "2024-01-15T00:00:00.000Z" },
+        { "description": "equal to after", "value": "2024-01-01T00:00:00Z", "valid": false, "errors": [{ "path": "$", "code": "after" }] },
+        { "description": "equal to before", "value": "2024-02-01T00:00:00Z", "valid": false, "errors": [{ "path": "$", "code": "before" }] }
+      ]
+    },
+    {
+      "description": "same_calendar month",
+      "schema": {
+        "type": "date",
+        "coerce": true,
+        "rules": [{ "type": "same_calendar", "date": { "type": "st", "value": "2024-03-15T00:00:00Z" }, "unit": "month" }]
+      },
+      "tests": [
+        { "description": "same month", "value": "2024-03-31T23:00:00Z", "valid": true, "output": "2024-03-31T23:00:00.000Z" },
+        { "description": "same month, other year", "value": "2023-03-15T00:00:00Z", "valid": false, "errors": [{ "path": "$", "code": "same_calendar" }] }
+      ]
+    },
+    {
+      "description": "boundary_day last of month (UTC)",
+      "schema": { "type": "date", "coerce": true, "rules": [{ "type": "boundary_day", "edge": "last", "unit": "month" }] },
+      "tests": [
+        { "description": "leap day", "value": "2024-02-29T18:00:00Z", "valid": true, "output": "2024-02-29T18:00:00.000Z" },
+        { "description": "day before", "value": "2024-02-28T00:00:00Z", "valid": false, "errors": [{ "path": "$", "code": "boundary_day" }] }
+      ]
+    },
+    {
+      "description": "min_entries / max_entries",
+      "schema": {
+        "type": "object",
+        "fields": { "a": { "type": "number", "required": false }, "b": { "type": "number", "required": false } },
+        "rules": [{ "type": "min_entries", "min": { "type": "st", "value": 1 } }]
+      },
+      "tests": [
+        { "description": "one member", "value": { "a": 1 }, "valid": true, "output": { "a": 1 } },
+        { "description": "no members", "value": {}, "valid": false, "errors": [{ "path": "$", "code": "min_entries" }] }
+      ]
+    },
+    {
+      "description": "satisfies",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "from": { "type": "number" },
+          "to": { "type": "number", "rules": [{ "type": "satisfies", "predicate": { "type": "gt", "left": { "type": "_dref", "path": "to" }, "right": { "type": "_dref", "path": "from" } } }] }
+        }
+      },
+      "tests": [
+        { "description": "holds", "value": { "from": 1, "to": 2 }, "valid": true, "output": { "from": 1, "to": 2 } },
+        { "description": "fails", "value": { "from": 2, "to": 1 }, "valid": false, "errors": [{ "path": "$.to", "code": "satisfies" }] }
+      ]
+    },
+    {
+      "description": "custom code",
+      "schema": { "type": "number", "rules": [{ "type": "min", "min": { "type": "st", "value": 5 }, "code": "too_small" }] },
+      "tests": [
+        { "description": "customCode carries the rule's code", "value": 1, "valid": false, "errors": [{ "path": "$", "code": "min", "customCode": "too_small" }] }
+      ]
+    },
+    {
+      "description": "first failing rule wins",
+      "schema": {
+        "type": "string",
+        "rules": [
+          { "type": "min_length", "min": { "type": "st", "value": 5 } },
+          { "type": "regex", "regex": "^a" }
+        ]
+      },
+      "tests": [
+        { "description": "only the first error is reported", "value": "b", "valid": false, "errors": [{ "path": "$", "code": "min_length" }] }
+      ]
+    },
+    {
+      "description": "conditional uses the first matching case",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "plan": { "type": "string" },
+          "seats": {
+            "type": "number",
+            "rules": [
+              {
+                "type": "conditional",
+                "cases": [
+                  { "when": { "type": "eq", "left": { "type": "_dref", "path": "plan" }, "right": { "type": "st", "value": "free" } }, "then": { "type": "max", "max": { "type": "st", "value": 1 } } },
+                  { "when": { "type": "eq", "left": { "type": "st", "value": true }, "right": { "type": "st", "value": true } }, "then": { "type": "max", "max": { "type": "st", "value": 100 } } }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "tests": [
+        { "description": "first case applies", "value": { "plan": "free", "seats": 2 }, "valid": false, "errors": [{ "path": "$.seats", "code": "max" }] },
+        { "description": "fallback case applies", "value": { "plan": "pro", "seats": 50 }, "valid": true, "output": { "plan": "pro", "seats": 50 } },
+        { "description": "fallback case fails", "value": { "plan": "pro", "seats": 101 }, "valid": false, "errors": [{ "path": "$.seats", "code": "max" }] }
+      ]
+    },
+    {
+      "description": "unresolved parameter: reference to an empty field",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "a": { "type": "number", "required": false },
+          "b": { "type": "number", "rules": [{ "type": "min", "min": { "type": "_dref", "path": "a" } }] },
+          "c": { "type": "number", "required": false },
+          "d": { "type": "number", "required": false, "rules": [{ "type": "equals", "equals": { "type": "_dref", "path": "c" } }] }
+        }
+      },
+      "tests": [
+        { "description": "min passes", "value": { "b": 1 }, "valid": true, "output": { "b": 1 } },
+        {
+          "description": "equals fails",
+          "openIssue": "unresolved-parameters-are-inconsistent",
+          "value": { "b": 1, "d": 1 },
+          "valid": false,
+          "errors": [{ "path": "$.d", "code": "equals" }]
+        }
+      ]
+    },
+    {
+      "description": "rules are skipped for a missing optional value",
+      "schema": { "type": "string", "required": false, "rules": [{ "type": "min_length", "min": { "type": "st", "value": 3 } }] },
+      "tests": [{ "description": "no value", "valid": true }]
+    }
+  ]
+}

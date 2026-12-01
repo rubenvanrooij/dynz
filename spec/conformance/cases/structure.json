@@ -1,0 +1,106 @@
+{
+  "description": "Objects, arrays and discriminated unions",
+  "spec": "01-data-model.md#149-object",
+  "cases": [
+    {
+      "description": "object",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "name": { "type": "string" },
+          "age": { "type": "number", "required": false }
+        }
+      },
+      "tests": [
+        { "description": "valid object", "value": { "name": "a", "age": 3 }, "valid": true, "output": { "name": "a", "age": 3 } },
+        { "description": "optional field omitted", "value": { "name": "a" }, "valid": true, "output": { "name": "a" } },
+        { "description": "unknown members are dropped", "value": { "name": "a", "extra": 1 }, "valid": true, "output": { "name": "a" } },
+        { "description": "array is not an object", "value": [], "valid": false, "errors": [{ "path": "$", "code": "type" }] },
+        {
+          "description": "errors from all fields are collected",
+          "value": { "age": "x" },
+          "valid": false,
+          "errors": [
+            { "path": "$.name", "code": "required" },
+            { "path": "$.age", "code": "type" }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "nested object paths",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "address": { "type": "object", "fields": { "zip": { "type": "string" } } }
+        }
+      },
+      "tests": [
+        { "description": "nested error path", "value": { "address": { "zip": 1 } }, "valid": false, "errors": [{ "path": "$.address.zip", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "array",
+      "schema": { "type": "array", "schema": { "type": "number" } },
+      "tests": [
+        { "description": "valid array", "value": [1, 2], "valid": true, "output": [1, 2] },
+        { "description": "empty array", "value": [], "valid": true, "output": [] },
+        { "description": "object is not an array", "value": {}, "valid": false, "errors": [{ "path": "$", "code": "type" }] },
+        {
+          "description": "item errors use bracket index paths",
+          "value": [1, "x", "y"],
+          "valid": false,
+          "errors": [
+            { "path": "$.[1]", "code": "type" },
+            { "path": "$.[2]", "code": "type" }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "discriminated union",
+      "schema": {
+        "type": "discriminated_union",
+        "key": "kind",
+        "schemas": [
+          { "kind": "email", "address": { "type": "string" } },
+          { "kind": "phone", "number": { "type": "number" } }
+        ]
+      },
+      "tests": [
+        { "description": "first member", "value": { "kind": "email", "address": "a@b.c" }, "valid": true, "output": { "kind": "email", "address": "a@b.c" } },
+        { "description": "second member", "value": { "kind": "phone", "number": 1 }, "valid": true, "output": { "kind": "phone", "number": 1 } },
+        { "description": "fields of other members are dropped", "value": { "kind": "phone", "number": 1, "address": "x" }, "valid": true, "output": { "kind": "phone", "number": 1 } },
+        { "description": "no matching member", "value": { "kind": "fax" }, "valid": false, "errors": [{ "path": "$", "code": "type" }] },
+        { "description": "member field error", "value": { "kind": "phone", "number": "x" }, "valid": false, "errors": [{ "path": "$.number", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "not included field",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "a": { "type": "string" },
+          "b": { "type": "string", "included": false }
+        }
+      },
+      "tests": [
+        { "description": "absent", "value": { "a": "x" }, "valid": true, "output": { "a": "x" } },
+        { "description": "present is an error", "value": { "a": "x", "b": "y" }, "valid": false, "errors": [{ "path": "$.b", "code": "included" }] },
+        { "description": "present is stripped when requested", "value": { "a": "x", "b": "y" }, "options": { "stripNotIncludedValues": true }, "valid": true, "output": { "a": "x" } }
+      ]
+    },
+    {
+      "description": "immutable field",
+      "schema": {
+        "type": "object",
+        "fields": { "id": { "type": "string", "mutable": false } }
+      },
+      "tests": [
+        { "description": "no current values: not checked", "value": { "id": "b" }, "valid": true, "output": { "id": "b" } },
+        { "description": "unchanged", "current": { "id": "a" }, "value": { "id": "a" }, "valid": true, "output": { "id": "a" } },
+        { "description": "changed", "current": { "id": "a" }, "value": { "id": "b" }, "valid": false, "errors": [{ "path": "$.id", "code": "immutable" }] }
+      ]
+    }
+  ]
+}

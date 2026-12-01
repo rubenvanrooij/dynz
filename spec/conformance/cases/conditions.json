@@ -1,0 +1,144 @@
+{
+  "description": "Conditions: included, required, mutable",
+  "spec": "06-conditions.md",
+  "cases": [
+    {
+      "description": "conditionally required",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "hasCar": { "type": "boolean" },
+          "plate": { "type": "string", "required": { "type": "eq", "left": { "type": "_dref", "path": "hasCar" }, "right": { "type": "st", "value": true } } }
+        }
+      },
+      "tests": [
+        { "description": "condition false, value missing", "value": { "hasCar": false }, "valid": true, "output": { "hasCar": false } },
+        { "description": "condition true, value missing", "value": { "hasCar": true }, "valid": false, "errors": [{ "path": "$.plate", "code": "required" }] },
+        { "description": "condition true, value present", "value": { "hasCar": true, "plate": "AB-12" }, "valid": true, "output": { "hasCar": true, "plate": "AB-12" } }
+      ]
+    },
+    {
+      "description": "conditionally included",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "hasCar": { "type": "boolean", "required": false },
+          "plate": { "type": "string", "included": { "type": "eq", "left": { "type": "_dref", "path": "hasCar" }, "right": { "type": "st", "value": true } } }
+        }
+      },
+      "tests": [
+        { "description": "not included, absent", "value": { "hasCar": false }, "valid": true, "output": { "hasCar": false } },
+        { "description": "not included, present", "value": { "hasCar": false, "plate": "x" }, "valid": false, "errors": [{ "path": "$.plate", "code": "included" }] },
+        { "description": "not included, null is absent", "value": { "hasCar": false, "plate": null }, "valid": true, "output": { "hasCar": false } },
+        { "description": "reference missing: predicate is false", "value": { "plate": "x" }, "valid": false, "errors": [{ "path": "$.plate", "code": "included" }] },
+        { "description": "included and required", "value": { "hasCar": true }, "valid": false, "errors": [{ "path": "$.plate", "code": "required" }] }
+      ]
+    },
+    {
+      "description": "included is inherited",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "p": { "type": "object", "included": false, "fields": { "c": { "type": "string" } } }
+        }
+      },
+      "tests": [
+        { "description": "children of a non-included object are not required", "value": {}, "valid": true, "output": {} },
+        { "description": "a value for the object is an error at the object", "value": { "p": { "c": "x" } }, "valid": false, "errors": [{ "path": "$.p", "code": "included" }] }
+      ]
+    },
+    {
+      "description": "required inside an optional object",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "p": { "type": "object", "required": false, "fields": { "name": { "type": "string" } } }
+        }
+      },
+      "tests": [
+        { "description": "object absent", "value": {}, "valid": true, "output": {} },
+        { "description": "object present, child missing", "openIssue": "required-is-inherited-from-ancestors", "value": { "p": {} }, "valid": true, "output": { "p": {} } },
+        { "description": "child still type checked", "value": { "p": { "name": 1 } }, "valid": false, "errors": [{ "path": "$.p.name", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "references to a non-included field are unresolved",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "a": { "type": "number", "included": false },
+          "b": { "type": "number", "rules": [{ "type": "min", "min": { "type": "_dref", "path": "a" } }] }
+        }
+      },
+      "tests": [
+        { "description": "min is skipped", "value": { "b": 1 }, "valid": true, "output": { "b": 1 } }
+      ]
+    },
+    {
+      "description": "immutable",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "p": { "type": "object", "mutable": false, "fields": { "c": { "type": "string" } } },
+          "q": { "type": "string", "mutable": { "type": "eq", "left": { "type": "_dref", "path": "locked" }, "right": { "type": "st", "value": false } } },
+          "locked": { "type": "boolean" }
+        }
+      },
+      "tests": [
+        {
+          "description": "change inside an immutable object is reported at the object",
+          "current": { "p": { "c": "a" }, "q": "x", "locked": false },
+          "value": { "p": { "c": "b" }, "q": "x", "locked": false },
+          "valid": false,
+          "errors": [{ "path": "$.p", "code": "immutable" }]
+        },
+        {
+          "description": "predicate sees the new values",
+          "current": { "p": { "c": "a" }, "q": "x", "locked": false },
+          "value": { "p": { "c": "a" }, "q": "y", "locked": true },
+          "valid": false,
+          "errors": [{ "path": "$.q", "code": "immutable" }]
+        },
+        {
+          "description": "mutable while unlocked",
+          "current": { "p": { "c": "a" }, "q": "x", "locked": true },
+          "value": { "p": { "c": "a" }, "q": "y", "locked": false },
+          "valid": true,
+          "output": { "p": { "c": "a" }, "q": "y", "locked": false }
+        }
+      ]
+    },
+    {
+      "description": "mutability is not enforced inside arrays",
+      "schema": { "type": "array", "schema": { "type": "string", "mutable": false } },
+      "tests": [
+        { "description": "item changed", "current": ["a"], "value": ["b"], "valid": true, "output": ["b"] }
+      ]
+    },
+    {
+      "description": "discriminated union: fields of unselected members are not included",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "contact": {
+            "type": "discriminated_union",
+            "key": "kind",
+            "schemas": [
+              { "kind": "email", "address": { "type": "string" } },
+              { "kind": "phone", "number": { "type": "string" } }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "required": false,
+            "rules": [{ "type": "equals", "equals": { "type": "_dref", "path": "contact.address" } }]
+          }
+        }
+      },
+      "tests": [
+        { "description": "reference into the selected member", "value": { "contact": { "kind": "email", "address": "a@b.co" }, "note": "a@b.co" }, "valid": true, "output": { "contact": { "kind": "email", "address": "a@b.co" }, "note": "a@b.co" } },
+        { "description": "reference into an unselected member is unresolved", "value": { "contact": { "kind": "phone", "number": "1" }, "note": "x" }, "valid": false, "errors": [{ "path": "$.note", "code": "equals" }] }
+      ]
+    }
+  ]
+}

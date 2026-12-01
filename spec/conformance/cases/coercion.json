@@ -1,0 +1,53 @@
+{
+  "description": "Coercion",
+  "spec": "01-data-model.md#15-coercion",
+  "cases": [
+    {
+      "description": "number",
+      "schema": { "type": "number", "coerce": true },
+      "tests": [
+        { "description": "numeric string", "value": "12.5", "valid": true, "output": 12.5 },
+        { "description": "unparsable string fails the type check", "value": "abc", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "string",
+      "schema": { "type": "string", "coerce": true },
+      "tests": [
+        { "description": "number", "value": 12, "valid": true, "output": "12" },
+        { "description": "boolean", "value": false, "valid": true, "output": "false" }
+      ]
+    },
+    {
+      "description": "boolean",
+      "schema": { "type": "boolean", "coerce": true },
+      "tests": [
+        { "description": "'true'", "value": "true", "valid": true, "output": true },
+        { "description": "'false'", "value": "false", "valid": true, "output": false }
+      ]
+    },
+    {
+      "description": "date",
+      "schema": { "type": "date", "coerce": true },
+      "tests": [
+        { "description": "RFC 3339 string", "value": "2024-03-01T12:00:00Z", "valid": true, "output": "2024-03-01T12:00:00.000Z" },
+        { "description": "date-only string is midnight UTC", "value": "2024-03-01", "valid": true, "output": "2024-03-01T00:00:00.000Z" },
+        { "description": "unparsable string fails the type check", "value": "not a date", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "coercion does not apply to missing values",
+      "schema": { "type": "number", "coerce": true },
+      "tests": [
+        { "description": "null stays missing", "value": null, "valid": false, "errors": [{ "path": "$", "code": "required" }] }
+      ]
+    },
+    {
+      "description": "without coerce, a date instance cannot be sent as JSON",
+      "schema": { "type": "date" },
+      "tests": [
+        { "description": "RFC 3339 string fails the type check", "value": "2024-03-01T12:00:00Z", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    }
+  ]
+}

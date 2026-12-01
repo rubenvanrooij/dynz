@@ -106,3 +106,16 @@ had no test at all — the traversal tests covered only objects and arrays.
 Tests live next to the source as `*.test.ts`. Fixtures are plain object literals
 (`{ type: SchemaType.STRING }`) when exercising the walkers directly, and the fluent
 builders when exercising behaviour a user would hit.
+
+## Specification
+
+The serialized schema format is specified in [`spec/`](./spec). It is a contract with
+consumers outside this repo (other runtimes, LLMs, external systems), so:
+
+- A change to what a schema may contain, or to how validation interprets it, updates the
+  relevant spec chapter, `spec/dynz.schema.json`, and `spec/conformance/cases/` in the same
+  change.
+- New conformance case files are added to the import list in
+  `packages/dynz/src/conformance.test.ts`.
+- If the implementation's behavior looks wrong or non-portable while you document it,
+  record it in `spec/open-issues.md` instead of silently changing either side.

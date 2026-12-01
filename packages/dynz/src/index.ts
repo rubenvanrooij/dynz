@@ -1,4 +1,5 @@
 export * from "./conditions";
+export * from "./document";
 export * from "./functions";
 export * from "./introspection";
 export * from "./private";

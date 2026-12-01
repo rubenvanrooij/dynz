@@ -1,0 +1,74 @@
+{
+  "description": "Validation step order and error aggregation",
+  "spec": "07-validation.md#73-validating-a-node",
+  "cases": [
+    {
+      "description": "default is applied before the required check",
+      "schema": { "type": "string", "default": "x", "rules": [{ "type": "min_length", "min": { "type": "st", "value": 2 } }] },
+      "tests": [
+        { "description": "default goes through rules", "valid": false, "errors": [{ "path": "$", "code": "min_length" }] }
+      ]
+    },
+    {
+      "description": "coercion happens before the type check and rules",
+      "schema": { "type": "number", "coerce": true, "rules": [{ "type": "min", "min": { "type": "st", "value": 10 } }] },
+      "tests": [
+        { "description": "coerced value fails a rule", "value": "5", "valid": false, "errors": [{ "path": "$", "code": "min" }] }
+      ]
+    },
+    {
+      "description": "type is checked before rules",
+      "schema": { "type": "number", "rules": [{ "type": "min", "min": { "type": "st", "value": 10 } }] },
+      "tests": [
+        { "description": "type error, rules not evaluated", "value": "x", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "immutable is checked before required",
+      "schema": { "type": "object", "fields": { "id": { "type": "string", "mutable": false } } },
+      "tests": [
+        { "description": "removed value", "current": { "id": "a" }, "value": {}, "valid": false, "errors": [{ "path": "$.id", "code": "immutable" }] }
+      ]
+    },
+    {
+      "description": "a failing rule on a parent skips its children",
+      "schema": {
+        "type": "object",
+        "rules": [{ "type": "max_entries", "max": { "type": "st", "value": 1 } }],
+        "fields": { "a": { "type": "string" }, "b": { "type": "string" } }
+      },
+      "tests": [
+        { "description": "only the parent error", "value": { "a": 1, "b": 2 }, "valid": false, "errors": [{ "path": "$", "code": "max_entries" }] }
+      ]
+    },
+    {
+      "description": "errors from nested levels are concatenated",
+      "schema": {
+        "type": "object",
+        "fields": {
+          "a": { "type": "string" },
+          "list": { "type": "array", "schema": { "type": "object", "fields": { "n": { "type": "number" } } } }
+        }
+      },
+      "tests": [
+        {
+          "description": "one error per failing node",
+          "value": { "list": [{ "n": 1 }, { "n": "x" }, {}] },
+          "valid": false,
+          "errors": [
+            { "path": "$.a", "code": "required" },
+            { "path": "$.list.[1].n", "code": "type" },
+            { "path": "$.list.[2].n", "code": "required" }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "error customCode defaults to code",
+      "schema": { "type": "string" },
+      "tests": [
+        { "description": "required", "valid": false, "errors": [{ "path": "$", "code": "required", "customCode": "required" }] }
+      ]
+    }
+  ]
+}

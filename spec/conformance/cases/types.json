@@ -1,0 +1,93 @@
+{
+  "description": "Type checks for primitive schema types",
+  "spec": "01-data-model.md#14-schema-types",
+  "cases": [
+    {
+      "description": "string",
+      "schema": { "type": "string" },
+      "tests": [
+        { "description": "string is valid", "value": "hello", "valid": true, "output": "hello" },
+        { "description": "empty string is valid", "value": "", "valid": true, "output": "" },
+        { "description": "number is invalid", "value": 1, "valid": false, "errors": [{ "path": "$", "code": "type" }] },
+        { "description": "boolean is invalid", "value": true, "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "number",
+      "schema": { "type": "number" },
+      "tests": [
+        { "description": "integer is valid", "value": 42, "valid": true, "output": 42 },
+        { "description": "negative fraction is valid", "value": -1.5, "valid": true, "output": -1.5 },
+        { "description": "zero is valid", "value": 0, "valid": true, "output": 0 },
+        { "description": "numeric string is invalid", "value": "42", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "boolean",
+      "schema": { "type": "boolean" },
+      "tests": [
+        { "description": "true is valid", "value": true, "valid": true, "output": true },
+        { "description": "false is valid", "value": false, "valid": true, "output": false },
+        { "description": "string 'true' is invalid", "value": "true", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "enum matches values, not names",
+      "schema": { "type": "enum", "enum": { "ACTIVE": "active", "ONE": 1 } },
+      "tests": [
+        { "description": "string value is valid", "value": "active", "valid": true, "output": "active" },
+        { "description": "number value is valid", "value": 1, "valid": true, "output": 1 },
+        { "description": "name is invalid", "value": "ACTIVE", "valid": false, "errors": [{ "path": "$", "code": "type" }] },
+        { "description": "numeric string is invalid", "value": "1", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "options with static entries",
+      "schema": { "type": "options", "options": ["a", 2, true] },
+      "tests": [
+        { "description": "string option", "value": "a", "valid": true, "output": "a" },
+        { "description": "number option", "value": 2, "valid": true, "output": 2 },
+        { "description": "boolean option", "value": true, "valid": true, "output": true },
+        { "description": "unknown value", "value": "b", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "options with enabled flags",
+      "schema": {
+        "type": "options",
+        "options": [
+          { "value": "on", "enabled": true },
+          { "value": "off", "enabled": false }
+        ]
+      },
+      "tests": [
+        { "description": "enabled option", "value": "on", "valid": true, "output": "on" },
+        { "description": "disabled option", "value": "off", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "literal",
+      "schema": { "type": "literal", "value": "fixed" },
+      "tests": [
+        { "description": "equal value", "value": "fixed", "valid": true, "output": "fixed" },
+        { "description": "other value", "value": "other", "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "literal number",
+      "schema": { "type": "literal", "value": 0 },
+      "tests": [
+        { "description": "equal value", "value": 0, "valid": true, "output": 0 },
+        { "description": "falsy other value", "value": false, "valid": false, "errors": [{ "path": "$", "code": "type" }] }
+      ]
+    },
+    {
+      "description": "expression ignores the instance",
+      "schema": { "type": "expression", "value": { "type": "st", "value": 7 } },
+      "tests": [
+        { "description": "no value", "valid": true, "output": 7 },
+        { "description": "supplied value is replaced", "value": 99, "valid": true, "output": 7 }
+      ]
+    }
+  ]
+}
