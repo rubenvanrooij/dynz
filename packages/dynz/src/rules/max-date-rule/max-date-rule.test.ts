@@ -72,7 +72,7 @@ describe("maxDateRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_date");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should be on or before");
+    expect(result?.message).toContain("is after");
   });
 
   it("should return undefined when resolved max is undefined", () => {
@@ -102,7 +102,7 @@ describe("maxDateRule validator", () => {
     });
 
     expect(result?.message).toContain("$.deadline");
-    expect(result?.message).toContain("should be on or before");
+    expect(result?.message).toContain("is after");
     expect(result?.code).toBe("max_date");
   });
 

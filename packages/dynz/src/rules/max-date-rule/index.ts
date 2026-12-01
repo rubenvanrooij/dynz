@@ -40,6 +40,6 @@ export const maxDateRule: RuleFn<
     : {
         code: "max_date",
         max,
-        message: `The value ${value} for schema ${path} should be on or before ${max}`,
+        message: `The value ${value} for schema ${path} is after ${max}`,
       };
 };
