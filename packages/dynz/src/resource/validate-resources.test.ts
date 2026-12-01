@@ -102,6 +102,27 @@ describe("validate with resources", () => {
     ).toMatchObject({ success: false, errors: [{ path: "$.make", code: "equals" }] });
   });
 
+  it("passes equals against resource data when the resource has no data", async () => {
+    const withMake = object({
+      hasCar: boolean(),
+      plate: string(),
+      make: string().equals(resourceRef("vehicle.data.make")),
+    }).setResources({ vehicle });
+
+    // "not_found" carries no data, so the reference is unresolved and equals passes like every other rule.
+    // To reject input when the lookup finds nothing, condition on the outcome instead.
+    expect(
+      await validate(
+        withMake,
+        undefined,
+        { hasCar: true, plate: "UNKNOWN", make: "Saab" },
+        {
+          resolvers: { vehicle: lookup },
+        }
+      )
+    ).toMatchObject({ success: true });
+  });
+
   it("resolves every array item against its own resource", async () => {
     const drivers = object({ drivers: array(object(car()).setResources({ vehicle })) });
     const resolver = vi.fn(lookup);
