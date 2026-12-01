@@ -1,4 +1,5 @@
 import type { ErrorMessageFromRule, RuleFn, Schema } from "../../types";
+import { compileIRegexp } from "../../utils/i-regexp";
 import { isString } from "../../validate/validate-type";
 
 export type EmailRule = {
@@ -33,7 +34,21 @@ export function buildEmailRule(code?: string): EmailRule {
   return { type: "email", code };
 }
 
-const EMAIL_REGEX = /^(?!\.)(?!.*\.\.)([a-z0-9_'+\-.]*)[a-z0-9_'+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i;
+/**
+ * The addresses the `email` rule accepts, as an I-Regexp (RFC 9485) pattern matched against the whole value.
+ *
+ * - Local part: one or more groups of letters, digits and `_ ' + -`, separated by single dots.
+ *   So it can't start or end with a dot, or contain two dots in a row.
+ * - Domain: one or more labels that start with a letter or digit, followed by letters, digits or `-`,
+ *   each followed by a dot.
+ * - Top-level domain: at least two letters.
+ *
+ * Letters are ASCII only, in either case.
+ */
+export const EMAIL_PATTERN =
+  "[a-zA-Z0-9_'\\+\\-]+(\\.[a-zA-Z0-9_'\\+\\-]+)*@([a-zA-Z0-9][a-zA-Z0-9\\-]*\\.)+[a-zA-Z][a-zA-Z]+";
+
+const EMAIL_REGEX = compileIRegexp(EMAIL_PATTERN);
 
 export const emailRule: RuleFn<Schema, EmailRule, EmailRuleErrorMessage> = ({ value }) => {
   if (!isString(value)) {
