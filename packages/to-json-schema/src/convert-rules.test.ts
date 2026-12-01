@@ -87,6 +87,18 @@ describe("applyRule", () => {
     expect(jsonSchema.pattern).toBeUndefined();
   });
 
+  it("reports flags on an I-Regexp pattern instead of emitting it", () => {
+    const jsonSchema: JsonSchema = {};
+
+    expect(() =>
+      applyRule(jsonSchema, { type: "regex", regex: "[a-z]+", flags: "i", syntax: "i-regexp" }, "string", {
+        ...ctx,
+        errorMode: "throw",
+      })
+    ).toThrow('"regex" rule with syntax "i-regexp" does not allow flags ("i")');
+    expect(jsonSchema.pattern).toBeUndefined();
+  });
+
   it("maps email to format", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "email" }, "string", ctx);
