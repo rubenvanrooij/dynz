@@ -6,9 +6,9 @@ async function runExample() {
     postalCode: d
       .string()
       // Different validation per country
-      .when(d.eq(d.ref("country"), "US"), (s) => s.regex(`^\\d{5}(-\\d{4})?$`))
-      .when(d.eq(d.ref("country"), "CA"), (s) => s.regex(`^[A-Z]\\d[A-Z]\\s?\\d[A-Z]\\d$`))
-      .when(d.eq(d.ref("country"), "NL"), (s) => s.regex(`^[1-9]\\d{3}\\s?[A-Z]{2}$`))
+      .when(d.eq(d.ref("country"), "US"), (s) => s.pattern("[0-9]{5}(-[0-9]{4})?"))
+      .when(d.eq(d.ref("country"), "CA"), (s) => s.pattern("[A-Z][0-9][A-Z] ?[0-9][A-Z][0-9]"))
+      .when(d.eq(d.ref("country"), "NL"), (s) => s.pattern("[1-9][0-9]{3} ?[A-Z]{2}"))
       .custom("postalCodeCheck", {
         country: d.ref("country"),
       }),

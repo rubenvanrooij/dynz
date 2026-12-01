@@ -69,7 +69,7 @@ dynz supports comprehensive schema types for all common data structures:
 import * as d from "dynz";
 
 // String schema with validation rules
-const nameSchema = d.string().min(2).max(5).regex("^[a-zA-Z\\s]+$");
+const nameSchema = d.string().min(2).max(5).pattern("[a-zA-Z ]+");
 
 // Number schema with constraints
 const ageSchema = d.number().min(0).max(120);
@@ -98,10 +98,39 @@ const productSchema = d.object({
   email: d.string().email(),
   price: d.number().min(0),
   category: d.options(["electronics", "books", "clothing"]),
-  sku: d.string().regex("^[A-Z]{3}-\\d{4}$"),
+  sku: d.string().pattern("[A-Z]{3}-[0-9]{4}"),
   quantity: d.string().isNumeric(),
 });
 ```
+
+### Patterns
+
+`.pattern()` and `matches()` take an [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern: a regular expression subset that every runtime interprets the same way, so a serialized schema accepts the same values in every language.
+
+- The pattern matches the **whole value**. You don't need anchors, and `^` and `$` are ordinary characters.
+- `.` matches any character except `\n` and `\r`.
+- There are no flags, capture groups, lookaround, backreferences or lazy quantifiers.
+- Use `[0-9]` instead of `\d`, a literal space or a class instead of `\s`, and `\p{…}` categories such as `\p{L}` (letters) instead of `\w`.
+
+| JavaScript regex        | I-Regexp                                    |
+| ----------------------- | ------------------------------------------- |
+| `^\d{5}$`               | `[0-9]{5}`                                  |
+| `@apple\.com$` (search) | `.*@apple\.com`                             |
+| `^RAL\s?\d{4}$`         | `RAL ?[0-9]{4}`                             |
+| `^abc$` with flag `i`   | `[Aa][Bb][Cc]`                              |
+| `^a\sb$`                | `a b` (only a space) or `a[ \t]b`           |
+| `\bapple\b` (search)    | `(.*[^A-Za-z0-9_])?apple([^A-Za-z0-9_].*)?` |
+
+Check a pattern with `d.isIRegexp(pattern)`.
+
+An invalid pattern written in the schema is an error in the schema:
+
+- `.pattern()`, `buildPatternRule()` and `matches()` with a static pattern throw as soon as the schema is built.
+- In a schema document that wasn't built with the builders (for example, hand-written JSON), a `regex` rule with an invalid pattern throws when the rule is evaluated, and a `matches` predicate with an invalid pattern is unresolved.
+
+A pattern that `matches()` takes from another field is user data. If it is invalid, the predicate is unresolved.
+
+When converting to JSON Schema, a pattern becomes an anchored ECMAScript `pattern`. It accepts exactly the same values in JSON Schema validators that compile patterns with the `u` (Unicode) flag, such as Ajv. Without `u`, `\p{…}` categories and `.` on characters outside the Basic Multilingual Plane (such as emoji) behave differently.
 
 ### Conditional Logic
 
@@ -125,11 +154,7 @@ const userSchema = d.object({
     .string()
     .email()
     .when(d.eq(d.ref("accountType"), "business"), (b) =>
-      b.regex(
-        "@company\\.com$",
-        undefined,
-        "Business accounts must use company email",
-      ),
+      b.pattern(".*@company\\.com", "Business accounts must use company email"),
     ),
 
   // Complex conditional logic
@@ -617,7 +642,7 @@ String schemas:
 - `.min(value, code?)` - Minimum string length
 - `.max(value, code?)` - Maximum string length
 - `.email(code?)` - Email format validation
-- `.regex(pattern, flags?, code?)` - Regular expression validation
+- `.pattern(pattern, code?)` - Pattern validation with a portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value. See [Patterns](#patterns).
 - `.equals(value, code?)` - Exact value matching
 - `.notEquals(value, code?)` - Exact value exclusion
 - `.oneOf(values, code?)` - Must be one of specified values
@@ -675,7 +700,7 @@ Comparison:
 - `gte(left, right)` - Greater than or equal (`>=`)
 - `lt(left, right)` - Less than (`<`)
 - `lte(left, right)` - Less than or equal (`<=`)
-- `matches(value, pattern, flags?)` - Regex pattern matching
+- `matches(value, pattern)` - Whole-value match against an I-Regexp pattern; the pattern can come from another field. See [Patterns](#patterns).
 
 Date (UTC):
 

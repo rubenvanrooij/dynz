@@ -108,13 +108,12 @@ describe("Fluent API", () => {
       expect(schema.rules[0].type).toBe("conditional");
     });
 
-    it("adds regex rule", () => {
-      const schema = string().regex("^[a-z]+$", "i", "lowercase_only");
+    it("adds pattern rule", () => {
+      const schema = string().pattern("[a-z]+", "lowercase_only");
 
       expect(schema.rules[0]).toEqual({
         type: "regex",
-        regex: "^[a-z]+$",
-        flags: "i",
+        regex: "[a-z]+",
         code: "lowercase_only",
       });
     });
@@ -223,7 +222,7 @@ describe("Fluent API", () => {
         address: object({
           street: string(),
           city: string(),
-          zip: string().regex("^\\d{5}$"),
+          zip: string().pattern("[0-9]{5}"),
         }),
       });
 

@@ -1,4 +1,4 @@
-import type { Rule, SchemaType } from "dynz";
+import { parseIRegexp, type Rule, type SchemaType } from "dynz";
 import { reportIssue } from "./report-issue";
 import { resolveStatic } from "./resolve-static";
 import type { ConversionContext, JsonSchema } from "./types";
@@ -131,12 +131,16 @@ export function applyRule(
     }
 
     case "regex": {
-      setKeyword(jsonSchema, "pattern", rule.regex);
-      if (rule.flags) {
-        reportIssue(
-          context,
-          `"regex" rule flags ("${rule.flags}") cannot be represented in JSON Schema's "pattern" keyword and were ignored.`
-        );
+      // dynz patterns are I-Regexp (RFC 9485), matched against the whole value. JSON Schema
+      // "pattern" is an unanchored ECMA-262 search, so emit the RFC 9485 §5.3 translation:
+      // anchored, with "." limited to non-newlines and "^"/"$" escaped. The result matches exactly
+      // what dynz matches when the validator compiles it with the "u" flag (as Ajv does); without
+      // it, "\p{…}" categories and "." on astral characters differ.
+      const pattern = parseIRegexp(rule.regex);
+      if (pattern.valid) {
+        setKeyword(jsonSchema, "pattern", pattern.ecmaScript);
+      } else {
+        reportIssue(context, `"regex" rule pattern "${rule.regex}" is not valid I-Regexp: ${pattern.error}.`);
       }
       break;
     }

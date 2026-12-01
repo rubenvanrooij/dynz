@@ -1,40 +1,47 @@
 import type { ErrorMessageFromRule, RuleFn, Schema } from "../../types";
+import { assertIRegexp, compileIRegexp } from "../../utils/i-regexp";
 import { isString } from "../../validate/validate-type";
 
+/**
+ * A pattern rule. `regex` is an I-Regexp (RFC 9485) pattern, matched against the whole value.
+ */
 export type RegexRule<T extends string = string> = {
   type: "regex";
   regex: T;
   code?: string | undefined;
-  flags?: string | undefined;
 };
 
 export type RegexRuleErrorMessage = ErrorMessageFromRule<RegexRule>;
 
 /**
- * Creates a regex pattern validation rule for string fields.
+ * Creates a pattern validation rule for string fields, using I-Regexp (RFC 9485).
  *
- * Rules are validation constraints that are attached to schema fields.
- * They define what values are valid and produce validation errors when violated.
+ * I-Regexp is a regular expression subset that every runtime interprets the same way:
+ * - The pattern always matches the whole value, so it needs no anchors. `^` and `$` are ordinary characters.
+ * - `.` matches any character except `\n` and `\r`.
+ * - There are no flags, capture groups, lookaround, backreferences or lazy quantifiers.
+ * - Use `[0-9]` instead of `\d`, and `\p{…}` categories such as `\p{L}` instead of `\w`.
  *
  * @category Rule
- * @param regex - The regular expression pattern as a string
+ * @param pattern - The I-Regexp pattern
  * @param code - Optional custom error code for this validation
- * @returns A RegexRule that validates the string matches the pattern
+ * @returns A RegexRule that validates the whole string matches the pattern
+ * @throws If the pattern is not valid I-Regexp, so a mistake surfaces where the schema is built.
  *
  * @example
- * // Validate phone number format
- * string({ rules: [regex('^\\d{3}-\\d{3}-\\d{4}$')] })
+ * // Dutch postal code
+ * string().pattern('[1-9][0-9]{3} ?[A-Z]{2}')
  *
  * @example
- * // Validate alphanumeric username
- * string({ rules: [regex('^[a-zA-Z0-9_]+$', 'invalid_username')] })
+ * // Case-insensitive match: list both cases
+ * string().pattern('[Yy][Ee][Ss]', 'answer_yes')
  *
+ * @see {@link isIRegexp} - Check whether a pattern is valid I-Regexp
  * @see {@link email} - Built-in email validation rule
- * @see {@link minLength} - Minimum length validation
- * @see {@link maxLength} - Maximum length validation
  */
-export function buildRegexRule<T extends string>(regex: T, flags?: string, code?: string): RegexRule<T> {
-  return { type: "regex", regex, code, flags };
+export function buildPatternRule<T extends string>(pattern: T, code?: string): RegexRule<T> {
+  assertIRegexp(pattern);
+  return { type: "regex", regex: pattern, code };
 }
 
 export const regexRule: RuleFn<Schema, RegexRule, RegexRuleErrorMessage> = ({ rule, value }) => {
@@ -42,7 +49,8 @@ export const regexRule: RuleFn<Schema, RegexRule, RegexRuleErrorMessage> = ({ ru
     throw new Error("regexRule expects a string value");
   }
 
-  const regex = new RegExp(rule.regex, rule.flags);
+  // An invalid pattern is an error in the schema document, not in the value: compileIRegexp throws.
+  const regex = compileIRegexp(rule.regex);
   return regex.test(value)
     ? undefined
     : {

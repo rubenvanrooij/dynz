@@ -12,7 +12,7 @@ import {
   buildNotIncludesRule,
   buildNotOneOfRule,
   buildOneOfRule,
-  buildRegexRule,
+  buildPatternRule,
   buildSatisfiesRule,
   type ConditionalRule,
   type CustomRule,
@@ -61,7 +61,7 @@ export type StrRuleBuilder<TRules extends Rule[]> = {
     max: P,
     code?: string
   ) => StrRuleBuilder<Push<TRules, MaxLengthRule<ToParam<P>>>>;
-  regex: <P extends string>(pattern: P, flags?: string, code?: string) => StrRuleBuilder<Push<TRules, RegexRule<P>>>;
+  pattern: <P extends string>(pattern: P, code?: string) => StrRuleBuilder<Push<TRules, RegexRule<P>>>;
   email: (code?: string) => StrRuleBuilder<Push<TRules, EmailRule>>;
   equals: <P extends ParamaterValue<string> | string>(
     value: P,
@@ -116,12 +116,8 @@ export type StrFluent<TRules extends Rule[], TProps> = {
       max: P,
       code?: string
     ) => StrFluent<Push<TRules, MaxLengthRule<ToParam<P>>>, TProps>;
-    /** Validates string matches a regex pattern. @param pattern - Regex pattern. @param flags - Optional regex flags. @param code - Optional error code */
-    regex: <P extends string>(
-      pattern: P,
-      flags?: string,
-      code?: string
-    ) => StrFluent<Push<TRules, RegexRule<P>>, TProps>;
+    /** Validates the whole string against a portable I-Regexp (RFC 9485) pattern. @param pattern - I-Regexp pattern, matched against the whole value. @param code - Optional error code */
+    pattern: <P extends string>(pattern: P, code?: string) => StrFluent<Push<TRules, RegexRule<P>>, TProps>;
     /** Validates string is a valid email address. @param code - Optional error code */
     email: (code?: string) => StrFluent<Push<TRules, EmailRule>, TProps>;
     /** Validates string equals an exact value. @param value - Expected value. @param code - Optional error code */
@@ -217,7 +213,7 @@ function createRuleBuilder<TRules extends Rule[]>(rules: TRules): StrRuleBuilder
       push(buildMinLengthRule(toParamaterValue(min), code)),
     max: <P extends ParamaterValue<number> | number>(max: P, code?: string) =>
       push(buildMaxLengthRule(toParamaterValue(max), code)),
-    regex: <P extends string>(pattern: P, flags?: string, code?: string) => push(buildRegexRule(pattern, flags, code)),
+    pattern: <P extends string>(pattern: P, code?: string) => push(buildPatternRule(pattern, code)),
     email: (code?: string) => push(buildEmailRule(code)),
     equals: <P extends ParamaterValue<string> | string>(value: P, code?: string) =>
       push(buildEqualsRule(toParamaterValue(value), code)),
@@ -254,8 +250,7 @@ function createFluent<TRules extends Rule[], TProps>(rules: TRules, props: TProp
       pushRule(buildMinLengthRule(toParamaterValue(min), code)),
     max: <P extends ParamaterValue<number> | number>(max: P, code?: string) =>
       pushRule(buildMaxLengthRule(toParamaterValue(max), code)),
-    regex: <P extends string>(pattern: P, flags?: string, code?: string) =>
-      pushRule(buildRegexRule(pattern, flags, code)),
+    pattern: <P extends string>(pattern: P, code?: string) => pushRule(buildPatternRule(pattern, code)),
     email: (code?: string) => pushRule(buildEmailRule(code)),
     equals: <P extends ParamaterValue<string> | string>(value: P, code?: string) =>
       pushRule(buildEqualsRule(toParamaterValue(value), code)),

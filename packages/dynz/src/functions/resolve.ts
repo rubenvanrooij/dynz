@@ -179,11 +179,7 @@ export function resolveFunction(
     case "lte":
       return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     case "matches":
-      return FUNCTIONS[input.type](
-        resolve(input.left, path, context),
-        resolve(input.right, path, context),
-        input.flags
-      );
+      return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     // expects array of input values
     case "sum":
     case "sub":
