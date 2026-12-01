@@ -106,4 +106,19 @@ describe("afterRule validator", () => {
     expect(result?.message).toContain("should be after");
     expect(result?.code).toBe("after");
   });
+
+  it("should return error when value equals the reference date (strict comparison)", async () => {
+    const rule = buildAfterRule(v(testDate));
+
+    const result = await afterRule({
+      rule,
+      value: new Date(testDate.getTime()),
+      path: "testPath",
+      schema: mockSchema,
+      context: mockContext,
+    });
+
+    expect(result?.code).toBe("after");
+    expect(result?.message).toContain("should be after");
+  });
 });
