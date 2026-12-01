@@ -125,11 +125,8 @@ export function applyRule(
       // anchored, with "." limited to non-newlines and "^"/"$" escaped. The result matches exactly
       // what dynz matches when the validator compiles it with the "u" flag (as Ajv does); without
       // it, "\p{…}" categories and "." on astral characters differ.
-      const { flags } = rule as typeof rule & { flags?: unknown };
       const pattern = parseIRegexp(rule.regex);
-      if (flags !== undefined) {
-        reportIssue(context, `"regex" rule does not allow flags ("${String(flags)}"); patterns are I-Regexp.`);
-      } else if (pattern.valid) {
+      if (pattern.valid) {
         setKeyword(jsonSchema, "pattern", pattern.ecmaScript);
       } else {
         reportIssue(context, `"regex" rule pattern "${rule.regex}" is not valid I-Regexp: ${pattern.error}.`);

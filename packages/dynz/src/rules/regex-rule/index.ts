@@ -42,27 +42,13 @@ export function buildPatternRule<T extends string>(pattern: T, code?: string): R
   return { type: "regex", regex: pattern, code };
 }
 
-/**
- * Compiles the rule's pattern.
- *
- * @throws If the rule has `flags` (from documents written for an earlier version) or a pattern
- *   that is not valid I-Regexp. Both are errors in the schema document, not in the validated value.
- */
-function compileRegexRule(rule: RegexRule): RegExp {
-  const { flags } = rule as RegexRule & { flags?: unknown };
-  if (flags !== undefined) {
-    throw new Error(`regex rule does not allow flags (got "${String(flags)}"); patterns are I-Regexp (RFC 9485)`);
-  }
-
-  return compileIRegexp(rule.regex);
-}
-
 export const regexRule: RuleFn<Schema, RegexRule, RegexRuleErrorMessage> = ({ rule, value }) => {
   if (!isString(value)) {
     throw new Error("regexRule expects a string value");
   }
 
-  const regex = compileRegexRule(rule);
+  // An invalid pattern is an error in the schema document, not in the value: compileIRegexp throws.
+  const regex = compileIRegexp(rule.regex);
   return regex.test(value)
     ? undefined
     : {

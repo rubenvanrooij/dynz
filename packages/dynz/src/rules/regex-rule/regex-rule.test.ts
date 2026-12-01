@@ -96,12 +96,6 @@ describe("regex rule in validate()", () => {
     });
   });
 
-  it("rejects flags as a document error", async () => {
-    const rule = { type: "regex", regex: "[a-z]+", flags: "i" } as RegexRule;
-
-    await expect(validateValue(rule, "abc")).rejects.toThrow('regex rule does not allow flags (got "i")');
-  });
-
   it("rejects an invalid static pattern as a document error", async () => {
     await expect(validateValue(buildPatternRule("\\d{5}"), "12345")).rejects.toThrow(
       'Invalid I-Regexp pattern "\\d{5}"'
@@ -157,21 +151,10 @@ describe("matches", () => {
     });
   });
 
-  it("rejects an invalid static pattern as a document error", async () => {
+  it("is unresolved, not an exception, for an invalid static pattern", async () => {
     const schema = schemaWithPredicate(matches(ref("value"), "\\d+"));
 
-    await expect(validate(schema, undefined, { pattern: "", value: "1" })).rejects.toThrow(
-      'Invalid I-Regexp pattern "\\d+"'
-    );
-  });
-
-  it("rejects flags as a document error", async () => {
-    const predicate = { ...matches(ref("value"), "[a-z]+"), flags: "i" };
-    const schema = schemaWithPredicate(predicate);
-
-    await expect(validate(schema, undefined, { pattern: "", value: "a" })).rejects.toThrow(
-      'matches does not allow flags (got "i")'
-    );
+    expect((await validate(schema, undefined, { pattern: "", value: "1" })).success).toBe(true);
   });
 });
 

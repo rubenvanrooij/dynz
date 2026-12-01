@@ -1,4 +1,4 @@
-import { type Rule, ref, v } from "dynz";
+import { ref, v } from "dynz";
 import { describe, expect, it, vi } from "vitest";
 import { applyRule } from "./convert-rules";
 import type { ConversionContext, JsonSchema } from "./types";
@@ -74,16 +74,6 @@ describe("applyRule", () => {
     expect(() =>
       applyRule(jsonSchema, { type: "regex", regex: "\\d{5}" }, "string", { ...ctx, errorMode: "throw" })
     ).toThrow('"regex" rule pattern "\\d{5}" is not valid I-Regexp');
-    expect(jsonSchema.pattern).toBeUndefined();
-  });
-
-  it("reports flags instead of emitting the pattern", () => {
-    const jsonSchema: JsonSchema = {};
-    const rule = { type: "regex", regex: "[a-z]+", flags: "i" } as Rule;
-
-    expect(() => applyRule(jsonSchema, rule, "string", { ...ctx, errorMode: "throw" })).toThrow(
-      '"regex" rule does not allow flags ("i")'
-    );
     expect(jsonSchema.pattern).toBeUndefined();
   });
 

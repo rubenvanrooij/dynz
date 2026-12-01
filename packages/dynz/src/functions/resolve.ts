@@ -4,7 +4,6 @@ import type { ResourceReference } from "../resource";
 import type { ResolveContext, Schema, SchemaType, ValueType } from "../types";
 import { coerce, coerceSchema, ensureAbsolutePath, getNested, pathSegments } from "../utils";
 import { isObject, validateShallowType, validateType } from "../validate/validate-type";
-import { assertValidMatchesFunction } from "./matches-function";
 import type { Predicate } from "./predicate-types";
 import { PREDICATES } from "./predicates";
 import type { Transformer } from "./transformer-types";
@@ -180,7 +179,6 @@ export function resolveFunction(
     case "lte":
       return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     case "matches":
-      assertValidMatchesFunction(input);
       return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     // expects array of input values
     case "sum":

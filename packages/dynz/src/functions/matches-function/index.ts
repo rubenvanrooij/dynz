@@ -1,7 +1,7 @@
 import { type ToParam, toParamaterValue } from "../../schemas";
 import type { ValueType } from "../../types";
 import { parseIRegexp } from "../../utils/i-regexp";
-import { isObject, isString } from "../../validate/validate-type";
+import { isString } from "../../validate/validate-type";
 import type { ParamaterValue } from "../types";
 
 export const matchesFunctionType = "matches";
@@ -34,32 +34,12 @@ export function matches<
 }
 
 /**
- * Checks the parts of a `matches` predicate that are fixed in the schema document.
- *
- * @throws If the predicate has `flags` (from documents written for an earlier version), or a static
- *   pattern (written in the document, not taken from data) that is not valid I-Regexp.
- */
-export function assertValidMatchesFunction(input: MatchesFunction): void {
-  const { flags } = input as MatchesFunction & { flags?: unknown };
-  if (flags !== undefined) {
-    throw new Error(`matches does not allow flags (got "${String(flags)}"); patterns are I-Regexp (RFC 9485)`);
-  }
-
-  const right = input.right;
-  if (isObject(right) && right.type === "st" && isString(right.value)) {
-    const pattern = parseIRegexp(right.value);
-    if (!pattern.valid) {
-      throw new Error(`Invalid I-Regexp pattern "${right.value}": ${pattern.error} at position ${pattern.position}`);
-    }
-  }
-}
-
-/**
  * Evaluates `matches`.
  *
  * Returns `undefined` ("no value") when the left value is missing, or the pattern is not a string
  * or not valid I-Regexp. A pattern can come from a referenced field, so an invalid one is treated
- * like any other unresolved parameter rather than an exception.
+ * like any other unresolved parameter rather than an exception. This applies to static patterns too,
+ * because only the resolved pattern reaches this function.
  */
 export function matchesFunction(left: ValueType | undefined, right: ValueType | undefined): boolean | undefined {
   if (left === undefined || left === null || isString(right) === false) {
