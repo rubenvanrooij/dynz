@@ -31,6 +31,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+function isDateMatchingIsoText(date: unknown, other: unknown): boolean {
+  return (
+    date instanceof Date && !Number.isNaN(date.getTime()) && typeof other === "string" && other === date.toISOString()
+  );
+}
+
 function definedKeys(value: Record<string, unknown>): string[] {
   return Object.keys(value).filter((key) => value[key] !== undefined);
 }
@@ -41,7 +47,7 @@ function definedKeys(value: Record<string, unknown>): string[] {
  * - plain objects are equal when they have the same members with equal values, in any order
  *   (members whose value is `undefined` are ignored, as in JSON);
  * - two `Date` objects are equal when they denote the same instant (two invalid dates are equal);
- *   a date and another value are compared with {@link isEqualValue};
+ *   a date and a non-date are equal only when the other side is the date's exact `toISOString()` text;
  * - other objects (class instances such as `URL`) are compared by their JSON text, as before;
  * - primitives are compared by identity, with `NaN` equal to `NaN`.
  */
@@ -62,7 +68,7 @@ export function isDeepEqualValue(left: unknown, right: unknown): boolean {
   }
 
   if (left instanceof Date || right instanceof Date) {
-    return isEqualValue(left, right);
+    return isDateMatchingIsoText(left, right) || isDateMatchingIsoText(right, left);
   }
 
   if (isPlainObject(left) && isPlainObject(right)) {

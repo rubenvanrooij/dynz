@@ -79,6 +79,11 @@ describe("isDeepEqualValue", () => {
     expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "2026-03-01T00:00:00.000Z")).toBe(true);
     expect(isDeepEqualValue("2026-03-01T00:00:00.000Z", d("2026-03-01T00:00:00Z"))).toBe(true);
     expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "2026-03-01T00:00:01.000Z")).toBe(false);
+    expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "2026-03-01")).toBe(false);
+    expect(isDeepEqualValue(d("2026-03-01T00:00:00Z"), "Sun, 01 Mar 2026 00:00:00 GMT")).toBe(false);
+    expect(isDeepEqualValue(new Date(0), 0)).toBe(false);
+    expect(isDeepEqualValue(0, new Date(0))).toBe(false);
+    expect(isDeepEqualValue(d("invalid"), "Invalid Date")).toBe(false);
   });
 
   it("handles invalid dates", () => {
