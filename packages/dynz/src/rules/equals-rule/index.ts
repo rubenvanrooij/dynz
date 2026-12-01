@@ -1,11 +1,5 @@
 import { type ParamaterValue, resolveExpected } from "../../functions";
-import {
-  type ErrorMessageFromRule,
-  type ExtractResolvedRules,
-  type RuleFn,
-  type Schema,
-  SchemaType,
-} from "../../types";
+import type { ErrorMessageFromRule, ExtractResolvedRules, RuleFn, Schema } from "../../types";
 import { isEqualValue } from "../../utils";
 
 export type EqualsRule<T extends ParamaterValue = ParamaterValue> = {
@@ -25,6 +19,11 @@ export type EqualsRuleErrorMessage = ErrorMessageFromRule<Omit<EqualsRule, "equa
  * **Note:** This is different from the {@link eq} predicate! This rule validates
  * field values, while `eq()` is a boolean expression for conditional logic.
  *
+ * Like every other rule, `equals` passes when its parameter can't be resolved: the referenced
+ * field is empty, not included, or has the wrong type. For a password confirmation that must
+ * also fail while the password is still empty, make the password field (or the confirmation
+ * field) required.
+ *
  * @category Rule
  * @param equals - The value the field must equal (static value or reference)
  * @param code - Optional custom error code for this validation
@@ -35,8 +34,8 @@ export type EqualsRuleErrorMessage = ErrorMessageFromRule<Omit<EqualsRule, "equa
  * string({ rules: [equals(v('expected'))] })
  *
  * @example
- * // Password confirmation must match password
- * string({ rules: [equals(ref('password'))] })
+ * // Password confirmation must match password (password is required, so an empty password fails there)
+ * object({ password: string(), confirmPassword: string().equals(ref('password')) })
  *
  * @example
  * // Use in conditional rule - require true for certain conditions
@@ -66,9 +65,8 @@ export const equalsRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, Eq
 }) => {
   const equals = resolveExpected(rule.equals, path, context, schema.type);
 
-  // On date fields an unresolved parameter passes, like every other date rule.
-  // TODO(EVO-42): apply this to every schema type.
-  if (equals === undefined && schema.type === SchemaType.DATE) {
+  // An unresolved parameter (empty or excluded reference, wrong type) passes, like every other rule.
+  if (equals === undefined) {
     return undefined;
   }
 
