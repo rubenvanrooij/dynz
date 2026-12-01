@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matches, matchesFunction } from "../../functions";
+import { matches, matchesFunction, v } from "../../functions";
 import { ref } from "../../reference";
 import { object, string } from "../../schemas";
 import { type Context, SchemaType } from "../../types";
@@ -19,6 +19,25 @@ const validateValue = (rule: RegexRule, value: string) =>
   validate({ type: SchemaType.OBJECT, fields: { field: { type: SchemaType.STRING, rules: [rule] } } }, undefined, {
     field: value,
   });
+
+describe("builders reject invalid patterns where the schema is built", () => {
+  it("throws from buildPatternRule and string().pattern()", () => {
+    expect(() => buildPatternRule("\\d{5}")).toThrow('Invalid I-Regexp pattern "\\d{5}"');
+    expect(() => string().pattern("^(?=a)")).toThrow("Invalid I-Regexp pattern");
+    expect(() => string().when(matches(ref("x"), "NL"), (b) => b.pattern("(a)\\1"))).toThrow(
+      "Invalid I-Regexp pattern"
+    );
+  });
+
+  it("throws from matches() for a static pattern", () => {
+    expect(() => matches(ref("a"), "\\d+")).toThrow('Invalid I-Regexp pattern "\\d+"');
+    expect(() => matches(ref("a"), v("\\d+"))).toThrow('Invalid I-Regexp pattern "\\d+"');
+  });
+
+  it("does not check a pattern from another field when building", () => {
+    expect(() => matches(ref("a"), ref("pattern"))).not.toThrow();
+  });
+});
 
 describe("buildPatternRule", () => {
   it("builds a regex rule", () => {
@@ -97,13 +116,15 @@ describe("regex rule in validate()", () => {
   });
 
   it("rejects an invalid static pattern as a document error", async () => {
-    await expect(validateValue(buildPatternRule("\\d{5}"), "12345")).rejects.toThrow(
-      'Invalid I-Regexp pattern "\\d{5}"'
-    );
+    const rule = { type: "regex", regex: "\\d{5}" } as RegexRule;
+
+    await expect(validateValue(rule, "12345")).rejects.toThrow('Invalid I-Regexp pattern "\\d{5}"');
   });
 
   it("rejects an ECMAScript-only pattern as a document error", async () => {
-    await expect(validateValue(buildPatternRule("^(?=.*[a-z]).+$"), "abc")).rejects.toThrow("Invalid I-Regexp pattern");
+    const rule = { type: "regex", regex: "^(?=.*[a-z]).+$" } as RegexRule;
+
+    await expect(validateValue(rule, "abc")).rejects.toThrow("Invalid I-Regexp pattern");
   });
 });
 
@@ -152,7 +173,9 @@ describe("matches", () => {
   });
 
   it("is unresolved, not an exception, for an invalid static pattern", async () => {
-    const schema = schemaWithPredicate(matches(ref("value"), "\\d+"));
+    // As in a hand-written document: the matches() builder would reject this pattern.
+    const predicate = { type: "matches", left: ref("value"), right: v("\\d+") } as ReturnType<typeof matches>;
+    const schema = schemaWithPredicate(predicate);
 
     expect((await validate(schema, undefined, { pattern: "", value: "1" })).success).toBe(true);
   });

@@ -123,7 +123,12 @@ const productSchema = d.object({
 
 Check a pattern with `d.isIRegexp(pattern)`.
 
-A `.pattern()` rule with an invalid pattern is an error in the schema: it throws when the rule is evaluated, for example in `validate()`, but not while the field is empty or excluded. A `matches()` predicate with an invalid pattern is unresolved instead, whether the pattern is written in the schema or taken from another field.
+An invalid pattern written in the schema is an error in the schema:
+
+- `.pattern()`, `buildPatternRule()` and `matches()` with a static pattern throw as soon as the schema is built.
+- In a schema document that wasn't built with the builders (for example, hand-written JSON), a `regex` rule with an invalid pattern throws when the rule is evaluated, and a `matches` predicate with an invalid pattern is unresolved.
+
+A pattern that `matches()` takes from another field is user data. If it is invalid, the predicate is unresolved.
 
 When converting to JSON Schema, a pattern becomes an anchored ECMAScript `pattern`. It accepts exactly the same values in JSON Schema validators that compile patterns with the `u` (Unicode) flag, such as Ajv. Without `u`, `\p{…}` categories and `.` on characters outside the Basic Multilingual Plane (such as emoji) behave differently.
 

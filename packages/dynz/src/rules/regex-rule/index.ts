@@ -1,5 +1,5 @@
 import type { ErrorMessageFromRule, RuleFn, Schema } from "../../types";
-import { compileIRegexp } from "../../utils/i-regexp";
+import { assertIRegexp, compileIRegexp } from "../../utils/i-regexp";
 import { isString } from "../../validate/validate-type";
 
 /**
@@ -26,6 +26,7 @@ export type RegexRuleErrorMessage = ErrorMessageFromRule<RegexRule>;
  * @param pattern - The I-Regexp pattern
  * @param code - Optional custom error code for this validation
  * @returns A RegexRule that validates the whole string matches the pattern
+ * @throws If the pattern is not valid I-Regexp, so a mistake surfaces where the schema is built.
  *
  * @example
  * // Dutch postal code
@@ -39,6 +40,7 @@ export type RegexRuleErrorMessage = ErrorMessageFromRule<RegexRule>;
  * @see {@link email} - Built-in email validation rule
  */
 export function buildPatternRule<T extends string>(pattern: T, code?: string): RegexRule<T> {
+  assertIRegexp(pattern);
   return { type: "regex", regex: pattern, code };
 }
 

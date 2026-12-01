@@ -340,14 +340,24 @@ export function isIRegexp(pattern: string): boolean {
 }
 
 /**
+ * Checks that a pattern is a valid I-Regexp (RFC 9485) that dynz accepts.
+ *
+ * @returns The ECMAScript translation, to run with the `u` flag.
+ * @throws If the pattern is not a valid I-Regexp.
+ */
+export function assertIRegexp(pattern: string): string {
+  const result = parseIRegexp(pattern);
+  if (!result.valid) {
+    throw new Error(`Invalid I-Regexp pattern "${pattern}": ${result.error} at position ${result.position}`);
+  }
+  return result.ecmaScript;
+}
+
+/**
  * Compiles an I-Regexp (RFC 9485) to a JavaScript `RegExp` that matches the whole value.
  *
  * @throws If the pattern is not a valid I-Regexp.
  */
 export function compileIRegexp(pattern: string): RegExp {
-  const result = parseIRegexp(pattern);
-  if (!result.valid) {
-    throw new Error(`Invalid I-Regexp pattern "${pattern}": ${result.error} at position ${result.position}`);
-  }
-  return new RegExp(result.ecmaScript, "u");
+  return new RegExp(assertIRegexp(pattern), "u");
 }
