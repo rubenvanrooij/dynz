@@ -617,7 +617,8 @@ String schemas:
 - `.min(value, code?)` - Minimum string length
 - `.max(value, code?)` - Maximum string length
 - `.email(code?)` - Email format validation
-- `.regex(pattern, flags?, code?)` - Regular expression validation
+- `.regex(pattern, flags?, code?)` - Regular expression validation (ECMAScript, matched as a search; only guaranteed in JavaScript runtimes)
+- `.pattern(pattern, code?)` - Portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value. No anchors needed (`^` and `$` are ordinary characters), no flags; use `[0-9]` instead of `\d`. Check a pattern with `isIRegexp(pattern)`.
 - `.equals(value, code?)` - Exact value matching
 - `.notEquals(value, code?)` - Exact value exclusion
 - `.oneOf(values, code?)` - Must be one of specified values
@@ -675,7 +676,8 @@ Comparison:
 - `gte(left, right)` - Greater than or equal (`>=`)
 - `lt(left, right)` - Less than (`<`)
 - `lte(left, right)` - Less than or equal (`<=`)
-- `matches(value, pattern, flags?)` - Regex pattern matching
+- `matches(value, pattern, flags?)` - Regex pattern matching (ECMAScript search)
+- `matches(value, pattern, { syntax: "i-regexp" })` - Portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value
 
 Date (UTC):
 

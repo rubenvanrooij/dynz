@@ -62,6 +62,31 @@ describe("applyRule", () => {
     warn.mockRestore();
   });
 
+  it('maps a regex rule with syntax "i-regexp" to an anchored ECMAScript pattern', () => {
+    const jsonSchema: JsonSchema = {};
+    applyRule(jsonSchema, { type: "regex", regex: "^[0-9]{5}.", syntax: "i-regexp" }, "string", ctx);
+
+    expect(jsonSchema).toEqual({ pattern: "^(?:\\^[0-9]{5}[^\\n\\r])$" });
+
+    const pattern = new RegExp(jsonSchema.pattern as string, "u");
+    expect(pattern.test("^12345a")).toBe(true);
+    expect(pattern.test("12345a")).toBe(false);
+    expect(pattern.test("^12345a!")).toBe(false);
+    expect(pattern.test("^12345\n")).toBe(false);
+  });
+
+  it("reports an invalid I-Regexp pattern instead of emitting it", () => {
+    const jsonSchema: JsonSchema = {};
+
+    expect(() =>
+      applyRule(jsonSchema, { type: "regex", regex: "\\d{5}", syntax: "i-regexp" }, "string", {
+        ...ctx,
+        errorMode: "throw",
+      })
+    ).toThrow('"regex" rule pattern "\\d{5}" is not valid I-Regexp');
+    expect(jsonSchema.pattern).toBeUndefined();
+  });
+
   it("maps email to format", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "email" }, "string", ctx);

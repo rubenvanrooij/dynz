@@ -1,4 +1,4 @@
-import type { Rule, SchemaType } from "dynz";
+import { parseIRegexp, type Rule, type SchemaType } from "dynz";
 import { reportIssue } from "./report-issue";
 import { resolveStatic } from "./resolve-static";
 import type { ConversionContext, JsonSchema } from "./types";
@@ -120,6 +120,18 @@ export function applyRule(
     }
 
     case "regex": {
+      if (rule.syntax === "i-regexp") {
+        // JSON Schema "pattern" is an unanchored ECMA-262 search, so emit the RFC 9485 §5.3
+        // translation: anchored, with "." limited to non-newlines and "^"/"$" escaped.
+        const pattern = parseIRegexp(rule.regex);
+        if (pattern.valid) {
+          setKeyword(jsonSchema, "pattern", pattern.ecmaScript);
+        } else {
+          reportIssue(context, `"regex" rule pattern "${rule.regex}" is not valid I-Regexp: ${pattern.error}.`);
+        }
+        break;
+      }
+
       setKeyword(jsonSchema, "pattern", rule.regex);
       if (rule.flags) {
         reportIssue(
