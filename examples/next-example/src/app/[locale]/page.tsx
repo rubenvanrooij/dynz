@@ -19,8 +19,8 @@ const schema = object({
   email: string()
     .min(1, "required")
     .email()
-    .when(matches(ref("company"), v(".*[Aa][Pp][Pp][Ll][Ee].*")), (b) => b.pattern(".*@apple\\.com", "useCompanyMail"))
-    .when(matches(ref("company"), v(".*[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt].*")), (b) =>
+    .when(matches(ref("company"), v("(.*[^A-Za-z0-9_])?[Aa][Pp][Pp][Ll][Ee]([^A-Za-z0-9_].*)?")), (b) => b.pattern(".*@apple\\.com", "useCompanyMail"))
+    .when(matches(ref("company"), v("(.*[^A-Za-z0-9_])?[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]([^A-Za-z0-9_].*)?")), (b) =>
       b.pattern(".*@microsoft\\.com", "useCompanyMail")
     ),
   attendanceType: options(["In-Person", "Virtual", "Hybrid"]).setDefault("Virtual"),

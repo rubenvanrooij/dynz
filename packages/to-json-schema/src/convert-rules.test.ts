@@ -58,6 +58,16 @@ describe("applyRule", () => {
     expect(pattern.test("^12345\n")).toBe(false);
   });
 
+  it("emits a pattern that matches like dynz with the u flag, for categories and astral characters", () => {
+    const jsonSchema: JsonSchema = {};
+    applyRule(jsonSchema, { type: "regex", regex: "\\p{Lu}." }, "string", ctx);
+
+    const pattern = new RegExp(jsonSchema.pattern as string, "u");
+    expect(pattern.test("É😀")).toBe(true);
+    expect(pattern.test("é😀")).toBe(false);
+    expect(pattern.test("É😀😀")).toBe(false);
+  });
+
   it("reports an invalid I-Regexp pattern instead of emitting it", () => {
     const jsonSchema: JsonSchema = {};
 

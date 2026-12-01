@@ -122,7 +122,9 @@ export function applyRule(
     case "regex": {
       // dynz patterns are I-Regexp (RFC 9485), matched against the whole value. JSON Schema
       // "pattern" is an unanchored ECMA-262 search, so emit the RFC 9485 §5.3 translation:
-      // anchored, with "." limited to non-newlines and "^"/"$" escaped.
+      // anchored, with "." limited to non-newlines and "^"/"$" escaped. The result matches exactly
+      // what dynz matches when the validator compiles it with the "u" flag (as Ajv does); without
+      // it, "\p{…}" categories and "." on astral characters differ.
       const { flags } = rule as typeof rule & { flags?: unknown };
       const pattern = parseIRegexp(rule.regex);
       if (flags !== undefined) {

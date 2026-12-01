@@ -112,14 +112,20 @@ const productSchema = d.object({
 - There are no flags, capture groups, lookaround, backreferences or lazy quantifiers.
 - Use `[0-9]` instead of `\d`, a literal space or a class instead of `\s`, and `\p{…}` categories such as `\p{L}` (letters) instead of `\w`.
 
-| JavaScript regex        | I-Regexp        |
-| ----------------------- | --------------- |
-| `^\d{5}$`               | `[0-9]{5}`      |
-| `@apple\.com$` (search) | `.*@apple\.com` |
-| `^RAL\s?\d{4}$`         | `RAL ?[0-9]{4}` |
-| `^abc$` with flag `i`   | `[Aa][Bb][Cc]`  |
+| JavaScript regex        | I-Regexp                                    |
+| ----------------------- | ------------------------------------------- |
+| `^\d{5}$`               | `[0-9]{5}`                                  |
+| `@apple\.com$` (search) | `.*@apple\.com`                             |
+| `^RAL\s?\d{4}$`         | `RAL ?[0-9]{4}`                             |
+| `^abc$` with flag `i`   | `[Aa][Bb][Cc]`                              |
+| `^a\sb$`                | `a b` (only a space) or `a[ \t]b`           |
+| `\bapple\b` (search)    | `(.*[^A-Za-z0-9_])?apple([^A-Za-z0-9_].*)?` |
 
-Check a pattern with `d.isIRegexp(pattern)`. A rule with an invalid pattern makes `validate()` throw. If `matches()` takes its pattern from another field and that pattern is invalid, the predicate is unresolved.
+Check a pattern with `d.isIRegexp(pattern)`.
+
+A rule or `matches()` with an invalid pattern written in the schema, or with `flags`, is an error in the schema. It throws when the rule or predicate is evaluated, for example in `validate()` or while a form resolves conditions. It doesn't throw while the field is empty or excluded. If `matches()` takes its pattern from another field and that pattern is invalid, the predicate is unresolved instead.
+
+When converting to JSON Schema, a pattern becomes an anchored ECMAScript `pattern`. It accepts exactly the same values in JSON Schema validators that compile patterns with the `u` (Unicode) flag, such as Ajv. Without `u`, `\p{…}` categories and `.` on characters outside the Basic Multilingual Plane (such as emoji) behave differently.
 
 ### Conditional Logic
 

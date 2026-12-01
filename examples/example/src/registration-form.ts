@@ -38,11 +38,11 @@ export async function runExample() {
 //   email: d.string()
 //     .email()
 //     .when(
-//       d.matches(d.ref("company"), d.v(".*[Aa][Pp][Pp][Ll][Ee].*")),
+//       d.matches(d.ref("company"), d.v("(.*[^A-Za-z0-9_])?[Aa][Pp][Pp][Ll][Ee]([^A-Za-z0-9_].*)?")),
 //       (rules) => rules.pattern(".*@apple\\.com", "useCompanyMail")
 //     )
 //     .when(
-//       d.matches(d.ref("company"), d.v(".*[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt].*")),
+//       d.matches(d.ref("company"), d.v("(.*[^A-Za-z0-9_])?[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]([^A-Za-z0-9_].*)?")),
 //       (rules) => rules.pattern(".*@microsoft\\.com", "useCompanyMail")
 //     ),
 //   attendanceType: d.options(["inPerson", {
