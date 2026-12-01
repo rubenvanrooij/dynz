@@ -39,7 +39,7 @@ describe("dynzTypedSchema", () => {
   });
 
   it("collects every message of a field into one entry", async () => {
-    const schema = object({ value: string().setRequired(true).min(10).regex("^[A-Z]") });
+    const schema = object({ value: string().setRequired(true).min(10).pattern("[A-Z].*") });
 
     const result = await dynzTypedSchema(schema).parse({ value: "hi" });
 

@@ -69,7 +69,7 @@ dynz supports comprehensive schema types for all common data structures:
 import * as d from "dynz";
 
 // String schema with validation rules
-const nameSchema = d.string().min(2).max(5).regex("^[a-zA-Z\\s]+$");
+const nameSchema = d.string().min(2).max(5).pattern("[a-zA-Z ]+");
 
 // Number schema with constraints
 const ageSchema = d.number().min(0).max(120);
@@ -98,10 +98,28 @@ const productSchema = d.object({
   email: d.string().email(),
   price: d.number().min(0),
   category: d.options(["electronics", "books", "clothing"]),
-  sku: d.string().regex("^[A-Z]{3}-\\d{4}$"),
+  sku: d.string().pattern("[A-Z]{3}-[0-9]{4}"),
   quantity: d.string().isNumeric(),
 });
 ```
+
+### Patterns
+
+`.pattern()` and `matches()` take an [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern: a regular expression subset that every runtime interprets the same way, so a serialized schema accepts the same values in every language.
+
+- The pattern matches the **whole value**. You don't need anchors, and `^` and `$` are ordinary characters.
+- `.` matches any character except `\n` and `\r`.
+- There are no flags, capture groups, lookaround, backreferences or lazy quantifiers.
+- Use `[0-9]` instead of `\d`, a literal space or a class instead of `\s`, and `\p{…}` categories such as `\p{L}` (letters) instead of `\w`.
+
+| JavaScript regex        | I-Regexp        |
+| ----------------------- | --------------- |
+| `^\d{5}$`               | `[0-9]{5}`      |
+| `@apple\.com$` (search) | `.*@apple\.com` |
+| `^RAL\s?\d{4}$`         | `RAL ?[0-9]{4}` |
+| `^abc$` with flag `i`   | `[Aa][Bb][Cc]`  |
+
+Check a pattern with `d.isIRegexp(pattern)`. A rule with an invalid pattern makes `validate()` throw. If `matches()` takes its pattern from another field and that pattern is invalid, the predicate is unresolved.
 
 ### Conditional Logic
 
@@ -125,11 +143,7 @@ const userSchema = d.object({
     .string()
     .email()
     .when(d.eq(d.ref("accountType"), "business"), (b) =>
-      b.regex(
-        "@company\\.com$",
-        undefined,
-        "Business accounts must use company email",
-      ),
+      b.pattern(".*@company\\.com", "Business accounts must use company email"),
     ),
 
   // Complex conditional logic
@@ -617,8 +631,7 @@ String schemas:
 - `.min(value, code?)` - Minimum string length
 - `.max(value, code?)` - Maximum string length
 - `.email(code?)` - Email format validation
-- `.regex(pattern, flags?, code?)` - Regular expression validation (ECMAScript, matched as a search; only guaranteed in JavaScript runtimes)
-- `.pattern(pattern, code?)` - Portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value. No anchors needed (`^` and `$` are ordinary characters), no flags; use `[0-9]` instead of `\d`. Check a pattern with `isIRegexp(pattern)`.
+- `.pattern(pattern, code?)` - Pattern validation with a portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value. See [Patterns](#patterns).
 - `.equals(value, code?)` - Exact value matching
 - `.notEquals(value, code?)` - Exact value exclusion
 - `.oneOf(values, code?)` - Must be one of specified values
@@ -676,8 +689,7 @@ Comparison:
 - `gte(left, right)` - Greater than or equal (`>=`)
 - `lt(left, right)` - Less than (`<`)
 - `lte(left, right)` - Less than or equal (`<=`)
-- `matches(value, pattern, flags?)` - Regex pattern matching (ECMAScript search)
-- `matches(value, pattern, { syntax: "i-regexp" })` - Portable [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) pattern, matched against the whole value
+- `matches(value, pattern)` - Whole-value match against an I-Regexp pattern; the pattern can come from another field. See [Patterns](#patterns).
 
 Date (UTC):
 

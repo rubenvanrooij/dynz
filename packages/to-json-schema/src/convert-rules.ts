@@ -120,26 +120,17 @@ export function applyRule(
     }
 
     case "regex": {
-      if (rule.syntax === "i-regexp") {
-        // JSON Schema "pattern" is an unanchored ECMA-262 search, so emit the RFC 9485 §5.3
-        // translation: anchored, with "." limited to non-newlines and "^"/"$" escaped.
-        const pattern = parseIRegexp(rule.regex);
-        if (rule.flags !== undefined) {
-          reportIssue(context, `"regex" rule with syntax "i-regexp" does not allow flags ("${rule.flags}").`);
-        } else if (pattern.valid) {
-          setKeyword(jsonSchema, "pattern", pattern.ecmaScript);
-        } else {
-          reportIssue(context, `"regex" rule pattern "${rule.regex}" is not valid I-Regexp: ${pattern.error}.`);
-        }
-        break;
-      }
-
-      setKeyword(jsonSchema, "pattern", rule.regex);
-      if (rule.flags) {
-        reportIssue(
-          context,
-          `"regex" rule flags ("${rule.flags}") cannot be represented in JSON Schema's "pattern" keyword and were ignored.`
-        );
+      // dynz patterns are I-Regexp (RFC 9485), matched against the whole value. JSON Schema
+      // "pattern" is an unanchored ECMA-262 search, so emit the RFC 9485 §5.3 translation:
+      // anchored, with "." limited to non-newlines and "^"/"$" escaped.
+      const { flags } = rule as typeof rule & { flags?: unknown };
+      const pattern = parseIRegexp(rule.regex);
+      if (flags !== undefined) {
+        reportIssue(context, `"regex" rule does not allow flags ("${String(flags)}"); patterns are I-Regexp.`);
+      } else if (pattern.valid) {
+        setKeyword(jsonSchema, "pattern", pattern.ecmaScript);
+      } else {
+        reportIssue(context, `"regex" rule pattern "${rule.regex}" is not valid I-Regexp: ${pattern.error}.`);
       }
       break;
     }

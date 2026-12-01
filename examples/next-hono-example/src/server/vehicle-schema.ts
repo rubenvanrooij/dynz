@@ -38,11 +38,11 @@ export type Claims = { claimFreeYears: number };
 
 export type PaymentOptions = { methods: string[] };
 
-/** e.g. `AB-123-C`, `12-ABC-3`. Shared by the field's rule and the resource's `enabled`. */
-export const PLATE_PATTERN = "^[A-Z0-9]{1,3}-[A-Z0-9]{2,3}-[A-Z0-9]{1,2}$";
+/** e.g. `AB-123-C`, `12-ABC-3`, any letter case. An I-Regexp shared by the field's rule and the resource's `enabled`. */
+export const PLATE_PATTERN = "[A-Za-z0-9]{1,3}-[A-Za-z0-9]{2,3}-[A-Za-z0-9]{1,2}";
 
 /** A driving licence number: ten digits. */
-export const LICENCE_PATTERN = "^[0-9]{10}$";
+export const LICENCE_PATTERN = "[0-9]{10}";
 
 /** All-risk only covers cars from this year on. */
 export const ALL_RISK_MIN_YEAR = 2018;
@@ -111,7 +111,7 @@ const offered = (method: string) => ({
 export const vehicleSchema = object({
   ownership: options(["existing", "new"]),
 
-  plate: string().regex(PLATE_PATTERN, "i", "invalid_plate").setIncluded(HAS_CAR),
+  plate: string().pattern(PLATE_PATTERN, "invalid_plate").setIncluded(HAS_CAR),
   vehicleConfirmed: boolean().equals(true, "not_confirmed").setIncluded(and(FOUND, NOT_DECLINED)),
   manualVehicle: object({
     make: string().min(2),
@@ -126,7 +126,7 @@ export const vehicleSchema = object({
   driver: object({
     name: string().min(2),
     birthDate: date().setCoerce(true),
-    licenceNumber: string().regex(LICENCE_PATTERN, "", "invalid_licence"),
+    licenceNumber: string().pattern(LICENCE_PATTERN, "invalid_licence"),
     licenceDate: date().setCoerce(true),
     address: object({
       street: string().min(2),
@@ -144,7 +144,7 @@ export const vehicleSchema = object({
   additionalDrivers: array(
     object({
       name: string().min(2),
-      licenceNumber: string().regex(LICENCE_PATTERN, "", "invalid_licence"),
+      licenceNumber: string().pattern(LICENCE_PATTERN, "invalid_licence"),
       claimFreeYears: number().min(0).setIncluded(NO_DRIVER_CLAIMS_RECORD),
     }).setResources({
       driverClaims: resource<Claims>({
@@ -182,7 +182,7 @@ export const vehicleSchema = object({
     // bare references resolve from the object declaring the resource: the root here
     key: ref("plate"),
     // only a well-formed plate is worth a lookup; a half-typed one never leaves the browser
-    enabled: and(HAS_CAR, matches(ref("plate"), PLATE_PATTERN, "i")),
+    enabled: and(HAS_CAR, matches(ref("plate"), PLATE_PATTERN)),
     outcomes: ["found", "not_found", "unverified"],
   }),
   claims: resource<Claims>({

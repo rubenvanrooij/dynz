@@ -2,4 +2,4 @@
 "@dynz/to-json-schema": minor
 ---
 
-A `regex` rule with `syntax: "i-regexp"` converts to an anchored ECMAScript `pattern` (RFC 9485 §5.3), so the JSON Schema accepts the same values as dynz. An invalid I-Regexp pattern is reported as a conversion issue instead of being emitted.
+A `regex` rule converts to an anchored ECMAScript `pattern` (RFC 9485 §5.3), because dynz patterns are now I-Regexp and match the whole value. The JSON Schema accepts the same values as dynz. An invalid pattern, or a rule with `flags`, is reported as a conversion issue instead of being emitted.

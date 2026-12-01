@@ -54,7 +54,7 @@ describe("getConditionDependencies", () => {
         { condition: lt(ref("price"), v(100)), expected: "price" },
         { condition: lte(ref("limit"), v(50)), expected: "limit" },
         {
-          condition: matches(ref("phone"), v("^\\+[1-9]\\d{1,14}$")),
+          condition: matches(ref("phone"), v("\\+[1-9][0-9]{1,14}")),
           expected: "phone",
         },
         {

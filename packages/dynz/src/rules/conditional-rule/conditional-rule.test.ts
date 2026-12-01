@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { and, eq, or, v } from "../../functions";
 import { REFERENCE_TYPE, ref } from "../../reference";
-import { buildCustomRule, buildMaxRule, buildMinRule, buildRegexRule } from "..";
+import { buildCustomRule, buildMaxRule, buildMinRule, buildPatternRule } from "..";
 import { buildEqualsRule } from "../equals-rule";
 import { buildConditionalRule } from "./index";
 
@@ -33,7 +33,7 @@ describe("conditional rule", () => {
   it("should create conditional rule with OR condition", () => {
     const rule = buildConditionalRule({
       when: or(eq(v("$.role"), v("admin")), eq(v("$.role"), v("moderator"))),
-      then: buildRegexRule("^[a-zA-Z0-9_-]+$"),
+      then: buildPatternRule("[a-zA-Z0-9_\\-]+"),
     });
 
     expect(rule.cases[0].when.type).toBe("or");

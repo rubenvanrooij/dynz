@@ -1,201 +1,193 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type StringSchema, string } from "../../schemas";
-import type { Context } from "../../types";
-import { buildRegexRule, regexRule } from "./index";
+import { describe, expect, it } from "vitest";
+import { matches, matchesFunction } from "../../functions";
+import { ref } from "../../reference";
+import { object, string } from "../../schemas";
+import { type Context, SchemaType } from "../../types";
+import { validate } from "../../validate";
+import { buildPatternRule, type RegexRule, regexRule } from "./index";
 
-describe("regex rule", () => {
-  it("should create regex rule for email validation", () => {
-    const rule = buildRegexRule("^[^@]+@[^@]+\\.[^@]+$");
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: "^[^@]+@[^@]+\\.[^@]+$",
-    });
+const evaluate = (rule: RegexRule, value: string) =>
+  regexRule({
+    rule,
+    value,
+    path: "$.field",
+    schema: { type: SchemaType.STRING },
+    context: {} as unknown as Context<never>,
   });
 
-  it("should create regex rule for phone number validation", () => {
-    const rule = buildRegexRule("^\\+?[1-9]\\d{1,14}$");
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: "^\\+?[1-9]\\d{1,14}$",
-    });
+const validateValue = (rule: RegexRule, value: string) =>
+  validate({ type: SchemaType.OBJECT, fields: { field: { type: SchemaType.STRING, rules: [rule] } } }, undefined, {
+    field: value,
   });
 
-  it("should create regex rule for alphanumeric validation", () => {
-    const rule = buildRegexRule("^[a-zA-Z0-9]+$");
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: "^[a-zA-Z0-9]+$",
-    });
+describe("buildPatternRule", () => {
+  it("builds a regex rule", () => {
+    expect(buildPatternRule("[0-9]{5}")).toStrictEqual({ type: "regex", regex: "[0-9]{5}", code: undefined });
   });
 
-  it("should create regex rule for URL validation", () => {
-    const urlPattern =
-      "^https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9()@:%_\\+.~#?&//=]*)$";
-    const rule = buildRegexRule(urlPattern);
-
-    expect(rule).toEqual({
+  it("builds a regex rule with a custom code", () => {
+    expect(buildPatternRule("[A-Z]+", "UPPERCASE_ONLY")).toEqual({
       type: "regex",
-      regex: urlPattern,
-    });
-  });
-
-  it("should create regex rule for password strength", () => {
-    const passwordPattern = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$";
-    const rule = buildRegexRule(passwordPattern);
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: passwordPattern,
-    });
-  });
-
-  it("should handle simple patterns", () => {
-    const rule = buildRegexRule("[0-9]+");
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: "[0-9]+",
-    });
-  });
-
-  it("should create regex rule with custom code", () => {
-    const rule = buildRegexRule("^[A-Z]+$", undefined, "UPPERCASE_ONLY");
-
-    expect(rule).toEqual({
-      type: "regex",
-      regex: "^[A-Z]+$",
+      regex: "[A-Z]+",
       code: "UPPERCASE_ONLY",
     });
   });
 });
 
-describe("regexRule validator", () => {
-  const mockContext = {} as unknown as Context<StringSchema>;
-  const mockSchema = string();
+describe("regexRule", () => {
+  it("matches the whole value", () => {
+    const rule = buildPatternRule("[0-9]{5}");
 
-  beforeEach(() => {
-    vi.resetAllMocks();
+    expect(evaluate(rule, "12345")).toBeUndefined();
+    expect(evaluate(rule, "123456")).toBeDefined();
+    expect(evaluate(rule, "a12345")).toBeDefined();
   });
 
-  it("should return undefined when value matches regex pattern", async () => {
-    const rule = buildRegexRule("^[0-9]+$");
-
-    const result = regexRule({
-      rule,
-      value: "12345",
-      path: "testPath",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    expect(result).toBeUndefined();
+  it("treats ^ and $ as ordinary characters", () => {
+    expect(evaluate(buildPatternRule("^a"), "^a")).toBeUndefined();
+    expect(evaluate(buildPatternRule("^a"), "a")).toBeDefined();
+    expect(evaluate(buildPatternRule("a$"), "a")).toBeDefined();
   });
 
-  it("should return error when value does not match regex pattern", async () => {
-    const rule = buildRegexRule("^[0-9]+$");
-
-    const result = await regexRule({
-      rule,
-      value: "abc123",
-      path: "testPath",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    expect(result).toBeDefined();
-    expect(result?.code).toBe("regex");
-    expect(result?.message).toContain("does not match the regex");
+  it("does not match a newline with .", () => {
+    expect(evaluate(buildPatternRule("."), "\n")).toBeDefined();
+    expect(evaluate(buildPatternRule("."), "\r")).toBeDefined();
   });
 
-  it("should handle email regex validation", async () => {
-    const rule = buildRegexRule("^[^@]+@[^@]+\\.[^@]+$");
+  it("is case-sensitive", () => {
+    const rule = buildPatternRule("[a-z]+");
 
-    const validEmail = await regexRule({
-      rule,
-      value: "test@example.com",
-      path: "email",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    const invalidEmail = await regexRule({
-      rule,
-      value: "invalid-email",
-      path: "email",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    expect(validEmail).toBeUndefined();
-    expect(invalidEmail).toBeDefined();
-    expect(invalidEmail?.code).toBe("regex");
+    expect(evaluate(rule, "lowercase")).toBeUndefined();
+    expect(evaluate(rule, "UPPERCASE")).toBeDefined();
+    expect(evaluate(buildPatternRule("[Yy][Ee][Ss]"), "yEs")).toBeUndefined();
   });
 
-  it("should include correct error message format", async () => {
-    const rule = buildRegexRule("^[A-Z]+$");
-
-    const result = await regexRule({
-      rule,
-      value: "lowercase",
-      path: "$.code",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    expect(result?.message).toContain("lowercase");
-    expect(result?.message).toContain("does not match the regex");
-    expect(result?.message).toContain("^[A-Z]+$");
-    expect(result?.code).toBe("regex");
+  it("supports unicode categories", () => {
+    expect(evaluate(buildPatternRule("\\p{Lu}\\p{Ll}*"), "Émile")).toBeUndefined();
+    expect(evaluate(buildPatternRule("\\p{Lu}\\p{Ll}*"), "émile")).toBeDefined();
   });
 
-  it("should handle complex regex patterns", async () => {
-    const passwordPattern = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$";
-    const rule = buildRegexRule(passwordPattern);
-
-    const strongPassword = await regexRule({
-      rule,
-      value: "StrongPass123!",
-      path: "password",
-      schema: mockSchema,
-      context: mockContext,
+  it("returns a regex error with the value and pattern in the message", () => {
+    expect(evaluate(buildPatternRule("[A-Z]+"), "lowercase")).toEqual({
+      code: "regex",
+      regex: "[A-Z]+",
+      message: "The value lowercase does not match the regex [A-Z]+",
     });
-
-    const weakPassword = await regexRule({
-      rule,
-      value: "weak",
-      path: "password",
-      schema: mockSchema,
-      context: mockContext,
-    });
-
-    expect(strongPassword).toBeUndefined();
-    expect(weakPassword).toBeDefined();
-    expect(weakPassword?.code).toBe("regex");
   });
 
-  it("should handle case-sensitive patterns", async () => {
-    const rule = buildRegexRule("^[a-z]+$");
+  it("throws for a non-string value", () => {
+    expect(() => evaluate(buildPatternRule("[0-9]+"), 12 as unknown as string)).toThrow(
+      "regexRule expects a string value"
+    );
+  });
+});
 
-    const lowercase = regexRule({
-      rule,
-      value: "lowercase",
-      path: "testPath",
-      schema: mockSchema,
-      context: mockContext,
+describe("regex rule in validate()", () => {
+  it("reports a regex error for a value that does not match", async () => {
+    expect(await validateValue(buildPatternRule("[0-9]{5}"), "abc")).toEqual({
+      success: false,
+      errors: [
+        expect.objectContaining({
+          code: "regex",
+          path: "$.field",
+          message: "The value abc does not match the regex [0-9]{5}",
+        }),
+      ],
+    });
+  });
+
+  it("rejects flags as a document error", async () => {
+    const rule = { type: "regex", regex: "[a-z]+", flags: "i" } as RegexRule;
+
+    await expect(validateValue(rule, "abc")).rejects.toThrow('regex rule does not allow flags (got "i")');
+  });
+
+  it("rejects an invalid static pattern as a document error", async () => {
+    await expect(validateValue(buildPatternRule("\\d{5}"), "12345")).rejects.toThrow(
+      'Invalid I-Regexp pattern "\\d{5}"'
+    );
+  });
+
+  it("rejects an ECMAScript-only pattern as a document error", async () => {
+    await expect(validateValue(buildPatternRule("^(?=.*[a-z]).+$"), "abc")).rejects.toThrow("Invalid I-Regexp pattern");
+  });
+});
+
+describe("matches", () => {
+  it("builds a predicate", () => {
+    expect(matches(ref("a"), "[0-9]+")).toStrictEqual({
+      type: "matches",
+      left: ref("a"),
+      right: { type: "st", value: "[0-9]+" },
+    });
+  });
+
+  it("matches the whole value", () => {
+    expect(matchesFunction("12345", "[0-9]{5}")).toBe(true);
+    expect(matchesFunction("123456", "[0-9]{5}")).toBe(false);
+    expect(matchesFunction("^a", "^a")).toBe(true);
+    expect(matchesFunction("a", "^a")).toBe(false);
+  });
+
+  it("is unresolved for a missing value or an invalid pattern", () => {
+    expect(matchesFunction(undefined, "[0-9]+")).toBeUndefined();
+    expect(matchesFunction("1", undefined)).toBeUndefined();
+    expect(matchesFunction("12345", "\\d{5}")).toBeUndefined();
+  });
+
+  const schemaWithPredicate = (predicate: ReturnType<typeof matches>) =>
+    object({
+      pattern: string(),
+      value: string().satisfies(predicate),
     });
 
-    const uppercase = regexRule({
-      rule,
-      value: "UPPERCASE",
-      path: "testPath",
-      schema: mockSchema,
-      context: mockContext,
-    });
+  it("validates against a pattern taken from another field", async () => {
+    const schema = schemaWithPredicate(matches(ref("value"), ref("pattern")));
 
-    expect(lowercase).toBeUndefined();
-    expect(uppercase).toBeDefined();
+    expect((await validate(schema, undefined, { pattern: "[0-9]+", value: "123" })).success).toBe(true);
+    expect((await validate(schema, undefined, { pattern: "[0-9]+", value: "12a" })).success).toBe(false);
+  });
+
+  it("is unresolved, not an exception, for an invalid pattern from a referenced field", async () => {
+    const schema = schemaWithPredicate(matches(ref("value"), ref("pattern")));
+
+    expect(await validate(schema, undefined, { pattern: "(a)\\1", value: "aa" })).toEqual({
+      success: true,
+      values: { pattern: "(a)\\1", value: "aa" },
+    });
+  });
+
+  it("rejects an invalid static pattern as a document error", async () => {
+    const schema = schemaWithPredicate(matches(ref("value"), "\\d+"));
+
+    await expect(validate(schema, undefined, { pattern: "", value: "1" })).rejects.toThrow(
+      'Invalid I-Regexp pattern "\\d+"'
+    );
+  });
+
+  it("rejects flags as a document error", async () => {
+    const predicate = { ...matches(ref("value"), "[a-z]+"), flags: "i" };
+    const schema = schemaWithPredicate(predicate);
+
+    await expect(validate(schema, undefined, { pattern: "", value: "a" })).rejects.toThrow(
+      'matches does not allow flags (got "i")'
+    );
+  });
+});
+
+describe("string builder", () => {
+  it("emits a regex rule from .pattern()", () => {
+    expect(string().pattern("[0-9]{5}", "zip").rules).toStrictEqual([
+      { type: "regex", regex: "[0-9]{5}", code: "zip" },
+    ]);
+  });
+
+  it("emits a regex rule from .pattern() inside when()", () => {
+    const schema = string().when(matches(ref("country"), "NL"), (b) => b.pattern("[1-9][0-9]{3} ?[A-Z]{2}"));
+
+    expect(schema.rules[0]).toMatchObject({
+      type: "conditional",
+      cases: [{ then: { type: "regex", regex: "[1-9][0-9]{3} ?[A-Z]{2}" } }],
+    });
   });
 });

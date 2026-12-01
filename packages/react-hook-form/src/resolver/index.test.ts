@@ -42,7 +42,7 @@ describe("dynzResolver", () => {
 
   it("should return only the first errors by default", async () => {
     const schema = object({
-      value: string().setRequired(true).min(10).regex("^[A-Z]"),
+      value: string().setRequired(true).min(10).pattern("[A-Z].*"),
     });
     const resolver = dynzResolver(schema);
 
@@ -61,7 +61,7 @@ describe("dynzResolver", () => {
 
   it("should return all errors when criteriaMode is set to all", async () => {
     const schema = object({
-      value: string().setRequired(true).min(10).regex("^[A-Z]"),
+      value: string().setRequired(true).min(10).pattern("[A-Z].*"),
     });
     const resolver = dynzResolver(schema);
 

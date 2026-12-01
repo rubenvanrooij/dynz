@@ -2,19 +2,22 @@
 "dynz": minor
 ---
 
-Portable regex patterns: the `regex` rule and the `matches` predicate accept I-Regexp (RFC 9485) patterns.
+Patterns are now portable: the `regex` rule and the `matches` predicate use I-Regexp (RFC 9485) instead of JavaScript regular expressions.
 
-- New optional member `syntax` on the `regex` rule and the `matches` predicate: `"i-regexp"` or `"ecmascript"`. Without it, patterns behave as before (`"ecmascript"`).
-- With `syntax: "i-regexp"`, the pattern always matches the whole value, `^` and `$` are ordinary characters, `.` doesn't match `\n` or `\r`, and `flags` is not allowed.
-- New builders: `string().pattern(pattern, code?)` and `matches(left, right, { syntax: "i-regexp" })`. `matches(left, right, flags)` keeps working.
-- New helpers: `isIRegexp(pattern)`, `parseIRegexp(pattern)` and `compileIRegexp(pattern)`. Besides the RFC grammar, they reject nested range quantifiers such as `(a{2,4}){2,4}` and range bounds above 1000 (`I_REGEXP_MAX_RANGE_BOUND`).
-- A `regex` rule or `matches` predicate with `syntax: "i-regexp"` that has `flags` or an invalid pattern written in the schema makes `validate()` throw. An invalid pattern taken from a referenced field makes `matches` unresolved instead.
+**BREAKING:**
+
+- Patterns are I-Regexp and always match the whole value. `^` and `$` are ordinary characters, `.` doesn't match `\n` or `\r`, and `\d`, `\w`, `\s`, lookaround, backreferences, lazy quantifiers and flags are not supported.
+- `string().regex(pattern, flags?, code?)` and `buildRegexRule` are removed. Use `string().pattern(pattern, code?)` or `buildPatternRule`. The rule keeps its type `"regex"` in schema documents.
+- `matches(left, right, flags?)` no longer takes flags: `matches(left, right)`.
+- A `regex` rule or `matches` predicate with `flags`, or with an invalid pattern written in the schema, makes `validate()` throw. If `matches` takes its pattern from another field and that pattern is invalid, the predicate is unresolved.
+
+New helpers: `isIRegexp(pattern)`, `parseIRegexp(pattern)` and `compileIRegexp(pattern)`. Besides the RFC grammar, they reject nested range quantifiers such as `(a{2,4}){2,4}` and range bounds above 1000 (`I_REGEXP_MAX_RANGE_BOUND`).
 
 Migrating a pattern:
 
-| ECMAScript | I-Regexp |
-| --- | --- |
-| `^\d{5}$` | `[0-9]{5}` |
-| `@apple.com$` (search) | `.*@apple\.com` |
-| `^RAL\s?\d{4}$` | `RAL ?[0-9]{4}` |
-| `^abc$` with flag `i` | `[Aa][Bb][Cc]` |
+| JavaScript regex        | I-Regexp        |
+| ----------------------- | --------------- |
+| `^\d{5}$`               | `[0-9]{5}`      |
+| `@apple.com$` (search)  | `.*@apple\.com` |
+| `^RAL\s?\d{4}$`         | `RAL ?[0-9]{4}` |
+| `^abc$` with flag `i`   | `[Aa][Bb][Cc]`  |

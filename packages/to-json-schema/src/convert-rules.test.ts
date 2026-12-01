@@ -1,4 +1,4 @@
-import { ref, v } from "dynz";
+import { type Rule, ref, v } from "dynz";
 import { describe, expect, it, vi } from "vitest";
 import { applyRule } from "./convert-rules";
 import type { ConversionContext, JsonSchema } from "./types";
@@ -45,26 +45,9 @@ describe("applyRule", () => {
     expect(jsonSchema.multipleOf).toBeCloseTo(0.01);
   });
 
-  it("maps regex to pattern", () => {
+  it("maps a regex rule to an anchored ECMAScript pattern", () => {
     const jsonSchema: JsonSchema = {};
-    applyRule(jsonSchema, { type: "regex", regex: "^[a-z]+$" }, "string", ctx);
-
-    expect(jsonSchema).toEqual({ pattern: "^[a-z]+$" });
-  });
-
-  it("warns when regex flags are set but still emits the pattern", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const jsonSchema: JsonSchema = {};
-    applyRule(jsonSchema, { type: "regex", regex: "^[a-z]+$", flags: "i" }, "string", { ...ctx, errorMode: "warn" });
-
-    expect(jsonSchema.pattern).toBe("^[a-z]+$");
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  it('maps a regex rule with syntax "i-regexp" to an anchored ECMAScript pattern', () => {
-    const jsonSchema: JsonSchema = {};
-    applyRule(jsonSchema, { type: "regex", regex: "^[0-9]{5}.", syntax: "i-regexp" }, "string", ctx);
+    applyRule(jsonSchema, { type: "regex", regex: "^[0-9]{5}." }, "string", ctx);
 
     expect(jsonSchema).toEqual({ pattern: "^(?:\\^[0-9]{5}[^\\n\\r])$" });
 
@@ -79,23 +62,18 @@ describe("applyRule", () => {
     const jsonSchema: JsonSchema = {};
 
     expect(() =>
-      applyRule(jsonSchema, { type: "regex", regex: "\\d{5}", syntax: "i-regexp" }, "string", {
-        ...ctx,
-        errorMode: "throw",
-      })
+      applyRule(jsonSchema, { type: "regex", regex: "\\d{5}" }, "string", { ...ctx, errorMode: "throw" })
     ).toThrow('"regex" rule pattern "\\d{5}" is not valid I-Regexp');
     expect(jsonSchema.pattern).toBeUndefined();
   });
 
-  it("reports flags on an I-Regexp pattern instead of emitting it", () => {
+  it("reports flags instead of emitting the pattern", () => {
     const jsonSchema: JsonSchema = {};
+    const rule = { type: "regex", regex: "[a-z]+", flags: "i" } as Rule;
 
-    expect(() =>
-      applyRule(jsonSchema, { type: "regex", regex: "[a-z]+", flags: "i", syntax: "i-regexp" }, "string", {
-        ...ctx,
-        errorMode: "throw",
-      })
-    ).toThrow('"regex" rule with syntax "i-regexp" does not allow flags ("i")');
+    expect(() => applyRule(jsonSchema, rule, "string", { ...ctx, errorMode: "throw" })).toThrow(
+      '"regex" rule does not allow flags ("i")'
+    );
     expect(jsonSchema.pattern).toBeUndefined();
   });
 
@@ -205,22 +183,25 @@ describe("applyRule", () => {
 
   it("keeps both constraints when two rules want the same keyword", () => {
     const jsonSchema: JsonSchema = {};
-    applyRule(jsonSchema, { type: "regex", regex: "^[A-Z]" }, "string", ctx);
-    applyRule(jsonSchema, { type: "regex", regex: "\\d$" }, "string", ctx);
+    applyRule(jsonSchema, { type: "regex", regex: "[A-Z].*" }, "string", ctx);
+    applyRule(jsonSchema, { type: "regex", regex: ".*[0-9]" }, "string", ctx);
 
     // The second pattern would otherwise have silently overwritten the first.
-    expect(jsonSchema).toEqual({ pattern: "^[A-Z]", allOf: [{ pattern: "\\d$" }] });
+    expect(jsonSchema).toEqual({
+      pattern: "^(?:[A-Z][^\\n\\r]*)$",
+      allOf: [{ pattern: "^(?:[^\\n\\r]*[0-9])$" }],
+    });
   });
 
   it("moves a third writer of the same keyword into allOf as well", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "is_numeric" }, "string", ctx);
-    applyRule(jsonSchema, { type: "regex", regex: "^1" }, "string", ctx);
+    applyRule(jsonSchema, { type: "regex", regex: "1.*" }, "string", ctx);
     applyRule(jsonSchema, { type: "includes", includes: v("2") }, "string", ctx);
 
     expect(jsonSchema).toEqual({
       pattern: "^[+-]?\\d+(\\.\\d+)?$",
-      allOf: [{ pattern: "^1" }, { pattern: "2" }],
+      allOf: [{ pattern: "^(?:1[^\\n\\r]*)$" }, { pattern: "2" }],
     });
   });
 

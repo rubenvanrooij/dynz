@@ -96,7 +96,7 @@ export const PersonalInfoSchema = object({
   lastName: string().min(2).max(100),
 
   // Dutch BSN (Burgerservicenummer) - 9 digits
-  bsn: string().regex("^[0-9]{9}$", undefined, "BSN moet 9 cijfers bevatten"),
+  bsn: string().pattern("[0-9]{9}", "BSN moet 9 cijfers bevatten"),
   // .setPrivate(true),
 
   dateOfBirth: date()
@@ -110,16 +110,12 @@ export const PersonalInfoSchema = object({
   // Contact information
   email: string().email(),
 
-  phoneNumber: string().regex("^(\\+31|0)[0-9]{9}$", undefined, "Voer een geldig Nederlands telefoonnummer in"),
+  phoneNumber: string().pattern("(\\+31|0)[0-9]{9}", "Voer een geldig Nederlands telefoonnummer in"),
 
   // Address
-  postalCode: string().regex(
-    "^[1-9][0-9]{3}\\s?[A-Za-z]{2}$",
-    undefined,
-    "Voer een geldige postcode in (bijv. 1234 AB)"
-  ),
+  postalCode: string().pattern("[1-9][0-9]{3} ?[A-Za-z]{2}", "Voer een geldige postcode in (bijv. 1234 AB)"),
 
-  houseNumber: string().regex("^[0-9]+[A-Za-z]?$"),
+  houseNumber: string().pattern("[0-9]+[A-Za-z]?"),
 
   houseNumberAddition: string().optional().max(10),
 
@@ -139,7 +135,7 @@ export const PersonalInfoSchema = object({
   // Partner BSN for survivor pension registration
   partnerBsn: string()
     .setIncluded(isIn(ref("maritalStatus"), v([MaritalStatus.MARRIED, MaritalStatus.REGISTERED_PARTNERSHIP])))
-    .regex("^[0-9]{9}$", undefined, "BSN moet 9 cijfers bevatten"),
+    .pattern("[0-9]{9}", "BSN moet 9 cijfers bevatten"),
   // .setPrivate(true),
 
   // Children information - affects survivor pension
@@ -233,7 +229,7 @@ export const EmploymentIncomeSchema = object({
   // Chamber of Commerce number for self-employed
   kvkNumber: string()
     .setIncluded(eq(ref("employmentStatus"), v(EmploymentStatus.SELF_EMPLOYED)))
-    .regex("^[0-9]{8}$", undefined, "KVK-nummer moet 8 cijfers bevatten"),
+    .pattern("[0-9]{8}", "KVK-nummer moet 8 cijfers bevatten"),
 
   // Monthly disability benefit amount - for disability status
   monthlyDisabilityBenefit: number()

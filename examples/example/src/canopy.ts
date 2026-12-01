@@ -39,7 +39,7 @@ export const canopySchema = object({
   // RAL code required only when color is set to "custom".
   customRalCode: string()
     .setIncluded(eq(ref("color"), v("custom")))
-    .regex("^RAL\\s?\\d{4}$", undefined, "invalidRalCode"),
+    .pattern("RAL ?[0-9]{4}", "invalidRalCode"),
 
   // Powder-coat finish (standard anodised vs. satin vs. gloss).
   finish: options(["anodised", "satin", "gloss"]).setDefault("satin"),

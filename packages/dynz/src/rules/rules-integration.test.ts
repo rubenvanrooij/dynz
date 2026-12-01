@@ -9,7 +9,7 @@ import {
   buildMaxRule,
   buildMinDateRule,
   buildMinRule,
-  buildRegexRule,
+  buildPatternRule,
 } from "./index";
 
 describe("rules integration", () => {
@@ -63,7 +63,7 @@ describe("rules integration", () => {
       const passwordRules = [
         buildMinRule(v(8)),
         buildMaxRule(v(128)),
-        buildRegexRule("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]+$"),
+        buildPatternRule("[A-Za-z0-9@$!%*?&]+"),
         buildConditionalRule({
           when: eq(ref("$.securityLevel"), v("high")),
           then: buildMinRule(v(12)),
@@ -79,7 +79,7 @@ describe("rules integration", () => {
 
     it("should create email validation rule set", () => {
       const emailRules = [
-        buildRegexRule("^[^@]+@[^@]+\\.[^@]+$"),
+        buildPatternRule("[^@]+@[^@]+\\.[^@]+"),
         buildMaxRule(v(320)), // RFC 5321 limit
         buildCustomRule("validateEmailDomain", {
           allowedDomains: v(["company.com", "partner.org"]),

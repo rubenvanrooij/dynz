@@ -181,12 +181,7 @@ export function resolveFunction(
       return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     case "matches":
       assertValidMatchesFunction(input);
-      return FUNCTIONS[input.type](
-        resolve(input.left, path, context),
-        resolve(input.right, path, context),
-        input.flags,
-        input.syntax
-      );
+      return FUNCTIONS[input.type](resolve(input.left, path, context), resolve(input.right, path, context));
     // expects array of input values
     case "sum":
     case "sub":

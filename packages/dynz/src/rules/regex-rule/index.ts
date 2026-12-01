@@ -3,90 +3,55 @@ import { compileIRegexp } from "../../utils/i-regexp";
 import { isString } from "../../validate/validate-type";
 
 /**
- * The pattern language of a `regex` rule or `matches` predicate.
- *
- * - `"ecmascript"` (default): a JavaScript pattern, matched as a search. Only guaranteed in JavaScript runtimes.
- * - `"i-regexp"`: an I-Regexp (RFC 9485) pattern, matched against the whole value. Portable across runtimes.
+ * A pattern rule. `regex` is an I-Regexp (RFC 9485) pattern, matched against the whole value.
  */
-export type RegexSyntax = "ecmascript" | "i-regexp";
-
 export type RegexRule<T extends string = string> = {
   type: "regex";
   regex: T;
   code?: string | undefined;
-  flags?: string | undefined;
-  syntax?: RegexSyntax | undefined;
 };
 
 export type RegexRuleErrorMessage = ErrorMessageFromRule<RegexRule>;
 
 /**
- * Creates a regex pattern validation rule for string fields.
+ * Creates a pattern validation rule for string fields, using I-Regexp (RFC 9485).
  *
- * Rules are validation constraints that are attached to schema fields.
- * They define what values are valid and produce validation errors when violated.
- *
- * The pattern is an ECMAScript pattern and is only guaranteed to behave the same in JavaScript
- * runtimes. Use {@link buildPatternRule} for a portable I-Regexp pattern.
- *
- * @category Rule
- * @param regex - The regular expression pattern as a string
- * @param code - Optional custom error code for this validation
- * @returns A RegexRule that validates the string matches the pattern
- *
- * @example
- * // Validate phone number format
- * string({ rules: [regex('^\\d{3}-\\d{3}-\\d{4}$')] })
- *
- * @example
- * // Validate alphanumeric username
- * string({ rules: [regex('^[a-zA-Z0-9_]+$', 'invalid_username')] })
- *
- * @see {@link buildPatternRule} - Portable I-Regexp pattern rule
- * @see {@link email} - Built-in email validation rule
- * @see {@link minLength} - Minimum length validation
- * @see {@link maxLength} - Maximum length validation
- */
-export function buildRegexRule<T extends string>(regex: T, flags?: string, code?: string): RegexRule<T> {
-  return { type: "regex", regex, code, flags };
-}
-
-/**
- * Creates a portable pattern validation rule for string fields, using I-Regexp (RFC 9485).
- *
- * The pattern always matches the whole value, so it needs no `^` or `$` anchors; in I-Regexp
- * `^` and `$` are ordinary characters. Use `[0-9]` instead of `\d`, and `\p{…}` categories
- * instead of `\w`. Flags are not supported.
+ * I-Regexp is a regular expression subset that every runtime interprets the same way:
+ * - The pattern always matches the whole value, so it needs no anchors. `^` and `$` are ordinary characters.
+ * - `.` matches any character except `\n` and `\r`.
+ * - There are no flags, capture groups, lookaround, backreferences or lazy quantifiers.
+ * - Use `[0-9]` instead of `\d`, and `\p{…}` categories such as `\p{L}` instead of `\w`.
  *
  * @category Rule
  * @param pattern - The I-Regexp pattern
  * @param code - Optional custom error code for this validation
- * @returns A RegexRule with `syntax: "i-regexp"`
+ * @returns A RegexRule that validates the whole string matches the pattern
  *
  * @example
  * // Dutch postal code
  * string().pattern('[1-9][0-9]{3} ?[A-Z]{2}')
  *
- * @see {@link buildRegexRule} - ECMAScript pattern rule
+ * @example
+ * // Case-insensitive match: list both cases
+ * string().pattern('[Yy][Ee][Ss]', 'answer_yes')
+ *
  * @see {@link isIRegexp} - Check whether a pattern is valid I-Regexp
+ * @see {@link email} - Built-in email validation rule
  */
 export function buildPatternRule<T extends string>(pattern: T, code?: string): RegexRule<T> {
-  return { type: "regex", regex: pattern, code, syntax: "i-regexp" };
+  return { type: "regex", regex: pattern, code };
 }
 
 /**
  * Compiles the rule's pattern.
  *
- * @throws If the rule has `syntax: "i-regexp"` together with `flags`, or a pattern that is not
- *   valid I-Regexp. Both are errors in the schema document, not in the validated value.
+ * @throws If the rule has `flags` (from documents written for an earlier version) or a pattern
+ *   that is not valid I-Regexp. Both are errors in the schema document, not in the validated value.
  */
 function compileRegexRule(rule: RegexRule): RegExp {
-  if (rule.syntax !== "i-regexp") {
-    return new RegExp(rule.regex, rule.flags);
-  }
-
-  if (rule.flags !== undefined) {
-    throw new Error(`regex rule with syntax "i-regexp" does not allow flags (got "${rule.flags}")`);
+  const { flags } = rule as RegexRule & { flags?: unknown };
+  if (flags !== undefined) {
+    throw new Error(`regex rule does not allow flags (got "${String(flags)}"); patterns are I-Regexp (RFC 9485)`);
   }
 
   return compileIRegexp(rule.regex);
