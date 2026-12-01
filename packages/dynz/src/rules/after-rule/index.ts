@@ -45,6 +45,6 @@ export const afterRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, Aft
     : {
         code: "after",
         after,
-        message: `The value ${value} for schema ${path} is before ${after}`,
+        message: `The value ${value} for schema ${path} is not after ${after}`,
       };
 };

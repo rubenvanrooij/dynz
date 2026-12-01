@@ -73,7 +73,7 @@ describe("beforeRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("before");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("after");
+    expect(result?.message).toContain("is not before");
   });
 
   it("should return undefined when resolved before is undefined", () => {
@@ -103,7 +103,22 @@ describe("beforeRule validator", () => {
     });
 
     expect(result?.message).toContain("$.deadline");
-    expect(result?.message).toContain("after");
+    expect(result?.message).toContain("is not before");
     expect(result?.code).toBe("before");
+  });
+
+  it("should return error when value equals the reference date (strict comparison)", async () => {
+    const rule = buildBeforeRule(v(testDate));
+
+    const result = await beforeRule({
+      rule,
+      value: new Date(testDate.getTime()),
+      path: "testPath",
+      schema: mockSchema,
+      context: mockContext,
+    });
+
+    expect(result?.code).toBe("before");
+    expect(result?.message).toContain("is not before");
   });
 });

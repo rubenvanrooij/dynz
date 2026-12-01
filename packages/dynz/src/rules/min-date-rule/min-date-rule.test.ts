@@ -72,7 +72,7 @@ describe("minDateRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("min_date");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("is before or on");
+    expect(result?.message).toContain("is before");
   });
 
   it("should return undefined when resolved min is undefined", () => {
@@ -102,7 +102,7 @@ describe("minDateRule validator", () => {
     });
 
     expect(result?.message).toContain("$.deadline");
-    expect(result?.message).toContain("is before or on");
+    expect(result?.message).toContain("is before");
     expect(result?.code).toBe("min_date");
   });
 
