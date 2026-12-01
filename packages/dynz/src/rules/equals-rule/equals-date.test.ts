@@ -64,6 +64,27 @@ describe("equals on date fields", () => {
       type: "conditional",
       cases: [{ then: { type: "equals", equals: ref("a") } }],
     });
+
+    const other = new Date("2026-03-02T10:00:00Z");
+    expect((await validate(conditional, undefined, { a: instant, sameDay: true, b: instant })).success).toBe(true);
+    expect((await validate(conditional, undefined, { a: instant, sameDay: true, b: other })).success).toBe(false);
+    expect((await validate(conditional, undefined, { a: instant, sameDay: false, b: other })).success).toBe(true);
+  });
+
+  it("validates notEquals inside when()", async () => {
+    const conditional = object({
+      a: date(),
+      differentDay: boolean(),
+      b: date().when(eq(ref("differentDay"), true), (rules) => rules.notEquals(ref("a"))),
+    });
+
+    expect(await validate(conditional, undefined, { a: instant, differentDay: true, b: instant })).toEqual({
+      success: false,
+      errors: [expect.objectContaining({ code: "not_equals", path: "$.b" })],
+    });
+    expect((await validate(conditional, undefined, { a: instant, differentDay: false, b: instant })).success).toBe(
+      true
+    );
   });
 });
 
