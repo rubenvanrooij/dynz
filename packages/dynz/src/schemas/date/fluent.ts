@@ -7,13 +7,17 @@ import {
   buildBeforeRule,
   buildBoundaryDayRule,
   buildConditionalRule,
+  buildEqualsRule,
   buildMaxDateRule,
   buildMinDateRule,
+  buildNotEqualsRule,
   buildSameCalendarRule,
   buildSatisfiesRule,
   type ConditionalRule,
+  type EqualsRule,
   type MaxDateRule,
   type MinDateRule,
+  type NotEqualsRule,
   type Rule,
   type SameCalendarRule,
   type SatisfiesRule,
@@ -45,6 +49,11 @@ export type DateRuleBuilder<TRules extends Rule[]> = {
   after: <P extends ParamaterValue<Date>>(date: P, code?: string) => DateRuleBuilder<Push<TRules, AfterRule<P>>>;
   before: <P extends ParamaterValue<Date>>(date: P, code?: string) => DateRuleBuilder<Push<TRules, BeforeRule<P>>>;
   min: <P extends ParamaterValue<Date>>(date: P, code?: string) => DateRuleBuilder<Push<TRules, MinDateRule<P>>>;
+  equals: <P extends ParamaterValue<Date>>(date: P, code?: string) => DateRuleBuilder<Push<TRules, EqualsRule<P>>>;
+  notEquals: <P extends ParamaterValue<Date>>(
+    date: P,
+    code?: string
+  ) => DateRuleBuilder<Push<TRules, NotEqualsRule<P>>>;
   max: <P extends ParamaterValue<Date>>(date: P, code?: string) => DateRuleBuilder<Push<TRules, MaxDateRule<P>>>;
   sameCalendar: <P extends ParamaterValue<Date>, U extends DateUnit>(
     date: P,
@@ -90,6 +99,16 @@ export type DateFluent<TRules extends Rule[], TProps> = {
       date: P,
       code?: string
     ) => DateFluent<Push<TRules, MinDateRule<ToParam<P>>>, TProps>;
+    /** Validates date is the same instant as a given date. @param date - Expected date. @param code - Optional error code */
+    equals: <P extends ParamaterValue<Date> | Date>(
+      date: P,
+      code?: string
+    ) => DateFluent<Push<TRules, EqualsRule<ToParam<P>>>, TProps>;
+    /** Validates date is not the same instant as a given date. @param date - Excluded date. @param code - Optional error code */
+    notEquals: <P extends ParamaterValue<Date> | Date>(
+      date: P,
+      code?: string
+    ) => DateFluent<Push<TRules, NotEqualsRule<ToParam<P>>>, TProps>;
     /** Validates date is on or before a given date (inclusive). @param date - Maximum date. @param code - Optional error code */
     max: <P extends ParamaterValue<Date> | Date>(
       date: P,
@@ -168,6 +187,8 @@ function createRuleBuilder<TRules extends Rule[]>(rules: TRules): DateRuleBuilde
     after: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildAfterRule(date, code)),
     before: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildBeforeRule(date, code)),
     min: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildMinDateRule(date, code)),
+    equals: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildEqualsRule(date, code)),
+    notEquals: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildNotEqualsRule(date, code)),
     max: <P extends ParamaterValue<Date>>(date: P, code?: string) => push(buildMaxDateRule(date, code)),
     sameCalendar: <P extends ParamaterValue<Date>, U extends DateUnit>(date: P, unit: U, code?: string) =>
       push(buildSameCalendarRule(date, unit, code)),
@@ -196,6 +217,10 @@ function createFluent<TRules extends Rule[], TProps>(rules: TRules, props: TProp
       pushRule(buildBeforeRule(toParamaterValue(date), code)),
     min: <P extends ParamaterValue<Date> | Date>(date: P, code?: string) =>
       pushRule(buildMinDateRule(toParamaterValue(date), code)),
+    equals: <P extends ParamaterValue<Date> | Date>(date: P, code?: string) =>
+      pushRule(buildEqualsRule(toParamaterValue(date), code)),
+    notEquals: <P extends ParamaterValue<Date> | Date>(date: P, code?: string) =>
+      pushRule(buildNotEqualsRule(toParamaterValue(date), code)),
     max: <P extends ParamaterValue<Date> | Date>(date: P, code?: string) =>
       pushRule(buildMaxDateRule(toParamaterValue(date), code)),
     sameCalendar: <P extends ParamaterValue<Date> | Date, U extends DateUnit>(date: P, unit: U, code?: string) =>

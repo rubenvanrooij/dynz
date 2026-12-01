@@ -166,6 +166,20 @@ describe("applyRule", () => {
     }
   });
 
+  it("reports equals / not_equals on a date instead of emitting const", () => {
+    for (const rule of [
+      { type: "equals" as const, equals: v(new Date("2026-03-01T10:00:00Z")) },
+      { type: "not_equals" as const, notEquals: v(new Date("2026-03-01T10:00:00Z")) },
+    ]) {
+      const jsonSchema: JsonSchema = {};
+
+      expect(() => applyRule(jsonSchema, rule, "date", { ...ctx, errorMode: "throw" })).toThrow(
+        `"${rule.type}" rule on a date has no JSON Schema equivalent`
+      );
+      expect(jsonSchema).toEqual({});
+    }
+  });
+
   it("keeps both constraints when two rules want the same keyword", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "regex", regex: "^[A-Z]" }, "string", ctx);

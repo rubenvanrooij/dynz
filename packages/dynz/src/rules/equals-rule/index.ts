@@ -1,5 +1,11 @@
 import { type ParamaterValue, resolveExpected } from "../../functions";
-import type { ErrorMessageFromRule, ExtractResolvedRules, RuleFn, Schema } from "../../types";
+import {
+  type ErrorMessageFromRule,
+  type ExtractResolvedRules,
+  type RuleFn,
+  type Schema,
+  SchemaType,
+} from "../../types";
 import { isEqualValue } from "../../utils";
 
 export type EqualsRule<T extends ParamaterValue = ParamaterValue> = {
@@ -59,6 +65,13 @@ export const equalsRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, Eq
   schema,
 }) => {
   const equals = resolveExpected(rule.equals, path, context, schema.type);
+
+  // On date fields an unresolved parameter passes, like every other date rule.
+  // TODO(EVO-42): apply this to every schema type.
+  if (equals === undefined && schema.type === SchemaType.DATE) {
+    return undefined;
+  }
+
   return isEqualValue(equals, value)
     ? undefined
     : {
