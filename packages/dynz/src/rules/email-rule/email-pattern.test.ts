@@ -35,11 +35,7 @@ function pick<T>(random: () => number, items: readonly T[]): T {
 
 function randomString(random: () => number, alphabet: readonly string[], maxLength: number): string {
   const length = Math.floor(random() * (maxLength + 1));
-  let result = "";
-  for (let i = 0; i < length; i++) {
-    result += pick(random, alphabet);
-  }
-  return result;
+  return Array.from({ length }, () => pick(random, alphabet)).join("");
 }
 
 /** A string shaped like an address: `local@label.label…tld`, where every part is random. */
@@ -102,15 +98,11 @@ describe("EMAIL_PATTERN", () => {
 
   it("accepts exactly the same address-shaped strings as the legacy regex", () => {
     const random = createRandom(0xe3a1);
-    let accepted = 0;
-    for (let i = 0; i < 100_000; i++) {
-      const value = addressShapedString(random);
-      const expected = LEGACY_EMAIL_REGEX.test(value);
-      expect(emailRegex.test(value), JSON.stringify(value)).toBe(expected);
-      if (expected) {
-        accepted++;
-      }
+    const values = Array.from({ length: 100_000 }, () => addressShapedString(random));
+    for (const value of values) {
+      expect(emailRegex.test(value), JSON.stringify(value)).toBe(LEGACY_EMAIL_REGEX.test(value));
     }
+    const accepted = values.filter((value) => LEGACY_EMAIL_REGEX.test(value)).length;
     // Both outcomes must be well represented, or the comparison proves little.
     expect(accepted).toBeGreaterThan(1_000);
     expect(accepted).toBeLessThan(99_000);
