@@ -73,7 +73,7 @@ function createFluent<TKey extends string, TMembers extends SchemaMember[], TPro
     setIncluded: <P extends boolean | Predicate>(v: P) => setProp("included", v),
     setPrivate: <P extends boolean>(v: P) => setProp("private", v),
     setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TMembers[number]>>(v: V) => setProp("default", v),
-    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", config),
+    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
   } as DiscriminatedUnionFluent<TKey, TMembers, TProps>;
