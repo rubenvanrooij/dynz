@@ -1,5 +1,62 @@
 # dynz
 
+## 1.4.0
+
+### Minor Changes
+
+- 74ce4d3: `equals` and `not_equals` on `date` fields, and `equals` passes when its parameter can't be resolved.
+  - `d.date()` has new `.equals(date, code?)` and `.notEquals(date, code?)` methods, also inside `when()`. They accept a `Date`, a reference or a transformer. Two dates are equal when they denote the same instant, also when the input strings use different time-zone offsets.
+  - `@dynz/to-json-schema` reports `equals` / `not_equals` on a date as having no JSON Schema equivalent, like the other date comparisons, instead of emitting a `const`.
+
+  **Behavior change:** `equals` now passes when its parameter can't be resolved, like every other rule: the referenced field is empty, not included, or has a value that can't be converted to the field's type, or a resource reference has no data (for example, the lookup's outcome is `not_found`). Before, it failed with "does not equal undefined". A schema that relied on that failure now passes:
+  - **Password confirmation where both fields are optional.** To keep rejecting a confirmation while the password is empty, make the password field (or the confirmation field) required.
+  - **`equals(resourceRef(...))` when the lookup finds nothing.** To reject input in that case, condition on the resource's outcome, for example with `setIncluded` or a rule under `when()`.
+
+- dfcf58d: Resolvers receive a `signal`, for the form integrations' lookups.
+  - A resolver now receives a `signal` in its second argument (`{ ...resource, signal }`). `validate` passes one that never aborts, so server-side resolvers work as before.
+
+  **BREAKING:** removed the helpers of the previous form lookups: `ResourceEntry`, `ResourceEntries`, `reconcileResourceEntries`, `lookupResource`, `settleResourceEntry` and `settledStates`. `changedResourcePaths` and `fieldPathsReadingResources` are now internal to the form integrations.
+
+- ca244f5: Patterns are now portable: the `regex` rule and the `matches` predicate use I-Regexp (RFC 9485) instead of JavaScript regular expressions.
+
+  **BREAKING:**
+  - Patterns are I-Regexp and always match the whole value. `^` and `$` are ordinary characters, `.` doesn't match `\n` or `\r`, and `\d`, `\w`, `\s`, lookaround, backreferences, lazy quantifiers and flags are not supported.
+  - `string().regex(pattern, flags?, code?)` and `buildRegexRule` are removed. Use `string().pattern(pattern, code?)` or `buildPatternRule`. The rule keeps its type `"regex"` in schema documents.
+  - `matches(left, right, flags?)` no longer takes flags: `matches(left, right)`.
+  - An invalid static pattern is a schema error. `.pattern()`, `buildPatternRule()` and `matches()` throw as soon as the schema is built. In a document not built with the builders, a `regex` rule with an invalid pattern throws when it is evaluated, and a `matches` predicate with an invalid pattern is unresolved. A pattern that `matches` takes from another field is unresolved when invalid. A `flags` member is ignored.
+
+  New helpers: `isIRegexp(pattern)`, `parseIRegexp(pattern)` and `compileIRegexp(pattern)`. Besides the RFC grammar, they reject nested range quantifiers such as `(a{2,4}){2,4}` and range bounds above 1000 (`I_REGEXP_MAX_RANGE_BOUND`).
+
+  Migrating a pattern:
+
+  | JavaScript regex       | I-Regexp                                    |
+  | ---------------------- | ------------------------------------------- |
+  | `^\d{5}$`              | `[0-9]{5}`                                  |
+  | `@apple.com$` (search) | `.*@apple\.com`                             |
+  | `^RAL\s?\d{4}$`        | `RAL ?[0-9]{4}`                             |
+  | `^abc$` with flag `i`  | `[Aa][Bb][Cc]`                              |
+  | `^a\sb$`               | `a b` (only a space) or `a[ \t]b`           |
+  | `\bapple\b` (search)   | `(.*[^A-Za-z0-9_])?apple([^A-Za-z0-9_].*)?` |
+
+### Patch Changes
+
+- 2e94850: Date rule error messages now describe the limit correctly.
+  - `min_date`: "is before …" (was "is before or on …", although a date on the limit passes).
+  - `max_date`: "is after …" (was "is after or on …").
+  - `after` / `before`: "is not after …" / "is not before …" (was "is before …" / "is after …", which was wrong for a date exactly on the limit).
+
+  Error codes and validation results are unchanged; only the `message` text differs.
+
+- cd4d508: The `email` rule is now defined as an I-Regexp (RFC 9485) pattern, exported as `EMAIL_PATTERN`, so other runtimes can implement exactly the same check. It accepts and rejects the same addresses as before.
+- d7041a0: `max_precision` counts decimals correctly for numbers that JavaScript prints in exponent notation (below `1e-6` and from `1e21`). Before, `0.0000001` counted as 0 decimals and passed `maxPrecision(2)`, and `1.5e21` counted as 5 decimals and failed. Precision is now the number of digits after the decimal point in the shortest round-trip form of the number, written without exponent: `1e-7` has 7, `1.5e-10` has 11 and `1.5e21` has 0. Numbers printed without exponent keep their count, including float artefacts such as `0.1 + 0.2` (17). The error message reports the corrected precision.
+- f688864: `meta` and `ui` are now part of the core schema types, and `setUi` merges.
+  - `BaseSchema` declares `meta?: SchemaMeta` and `ui?: JsonRecord`, so a plain schema object such as `{ type: "string", meta: { title: "Name" }, ui: { widget: "text" } }` type-checks as a `Schema`. Validation still ignores both.
+  - `setUi` now shallow-merges into the existing `ui` object on every builder, matching its type: `.setUi({ label: "A" }).setUi({ widget: "textarea" })` keeps both keys. Before, the second call replaced the first.
+
+  **Behavior change:** code that relied on a later `setUi` call dropping keys from an earlier one now keeps those keys. Set them explicitly (for example to `null`) if you need to override them.
+
+- 708d13e: Docs: `ref()` explains how paths resolve. A path without `$` is relative to the parent of the referencing field (its siblings, also inside nested objects and array items); a path starting with `$` is absolute from the root. Before, the JSDoc wrongly said every path started at the root. Behavior is unchanged.
+
 ## 1.3.0
 
 ### Minor Changes
