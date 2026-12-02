@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "../functions";
+import { array, number, object, string } from "../schemas";
+import { validate } from "../validate";
 import { isReference, REFERENCE_TYPE, type Reference, ref, type ValueOrReference } from "./reference";
 
 describe("REFERENCE_TYPE", () => {
@@ -232,5 +235,48 @@ describe("Integration tests", () => {
     expect(isReference(original)).toBe(true);
     expect(isReference(copied)).toBe(true);
     expect(isReference(jsonParsed)).toBe(true);
+  });
+});
+
+describe("ref() path resolution", () => {
+  it("resolves a relative path against the siblings inside a nested object", async () => {
+    const schema = object({
+      country: string().optional(),
+      address: object({
+        country: string(),
+        zipCode: string().setRequired(eq(ref("country"), "NL")),
+      }),
+    });
+
+    // The nested `address.country` decides, not the top-level `country`.
+    expect((await validate(schema, undefined, { country: "NL", address: { country: "BE" } })).success).toBe(true);
+    expect((await validate(schema, undefined, { country: "BE", address: { country: "NL" } })).success).toBe(false);
+  });
+
+  it("resolves a relative path within the same array item and `$` from the root", async () => {
+    const schema = object({
+      stock: number().optional(),
+      maxQuantity: number(),
+      lines: array(
+        object({
+          stock: number(),
+          quantity: number().max(ref("stock")).max(ref("$.maxQuantity")),
+        })
+      ),
+    });
+
+    const values = (lines: { stock: number; quantity: number }[]) => ({ stock: 100, maxQuantity: 10, lines });
+
+    expect((await validate(schema, undefined, values([{ stock: 5, quantity: 5 }]))).success).toBe(true);
+
+    // Over the item's own stock (the top-level `stock` of 100 is not used).
+    const overStock = await validate(schema, undefined, values([{ stock: 5, quantity: 6 }]));
+    expect(overStock.success).toBe(false);
+    if (!overStock.success) {
+      expect(overStock.errors.map((error) => error.path)).toEqual(["$.lines.[0].quantity"]);
+    }
+
+    // Over the root `maxQuantity`, while within the item's stock.
+    expect((await validate(schema, undefined, values([{ stock: 50, quantity: 11 }]))).success).toBe(false);
   });
 });

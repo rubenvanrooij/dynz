@@ -191,6 +191,21 @@ const signupSchema = d.object({
 });
 ```
 
+A path without `$` is relative to the field's parent, so `d.ref("x")` is the sibling field `x`. Inside a nested object or an array item, that's a field of the same object or item. A path that starts with `$` is absolute from the root:
+
+```typescript
+const orderSchema = d.object({
+  maxQuantity: d.number(),
+  lines: d.array(
+    d.object({
+      stock: d.number(),
+      // `stock` of the same line, and `maxQuantity` at the root
+      quantity: d.number().max(d.ref("stock")).max(d.ref("$.maxQuantity")),
+    }),
+  ),
+});
+```
+
 ### Date & Calendar Validation
 
 Compare dates by calendar unit and compute dates relative to other fields. All calendar math is done in **UTC**, so validation gives the same result on the server and in the browser.
@@ -754,7 +769,7 @@ Utility:
 
 ### Helpers
 
-- `ref(path)` - Reference another field's value
+- `ref(path)` - Reference another field's value: a sibling (`"x"`) or, with `$`, a path from the root (`"$.x"`)
 - `v(value)` - Wrap a static/constant value
 
 ### Validation

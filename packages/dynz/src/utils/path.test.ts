@@ -32,6 +32,18 @@ describe("ensureAbsolutePath", () => {
   });
 
   describe("relative path handling", () => {
+    it("resolves against the sibling fields of a nested object", () => {
+      expect(ensureAbsolutePath("country", "$.address.zipCode")).toBe("$.address.country");
+    });
+
+    it("resolves against the sibling fields of an array item", () => {
+      expect(ensureAbsolutePath("stock", "$.lines.[2].quantity")).toBe("$.lines.[2].stock");
+    });
+
+    it("keeps an absolute path inside an array item absolute", () => {
+      expect(ensureAbsolutePath("$.maxQuantity", "$.lines.[2].quantity")).toBe("$.maxQuantity");
+    });
+
     it("should make relative path absolute using parent path", () => {
       const fieldPath = "confirmPassword";
       const currentPath = "$.user.password";
