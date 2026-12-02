@@ -44,12 +44,19 @@ export const maxPrecisionRule: RuleFn<Schema, MaxPrecisionRule, MaxPrecisionRule
 };
 
 /**
- * Returns the precision of a number
- * e.g. 1.23 resolves in a precision of 2
+ * Returns the precision of a number: the number of digits after the decimal
+ * point in the shortest round-trip decimal form of the number, written without
+ * exponent. e.g. 1.23 → 2, 1e-7 → 7, 1.5e21 → 0.
+ *
+ * `toString()` gives the shortest round-trip form, but switches to exponent
+ * notation below 1e-6 and from 1e21. Splitting off the exponent and shifting
+ * the mantissa's decimals by it gives the count without exponent.
  *
  * @param value the number value the precision needs to be determined for
  * @returns the precision
  */
 function getPrecision(value: number): number {
-  return (value.toString().split(".")[1] || "").length;
+  const [mantissa = "", exponent = "0"] = value.toString().split("e");
+  const mantissaDecimals = (mantissa.split(".")[1] ?? "").length;
+  return Math.max(0, mantissaDecimals - Number(exponent));
 }
