@@ -681,8 +681,24 @@ All schemas:
 - `.setMutable(value)` - Control field mutability (boolean or predicate)
 - `.setIncluded(value)` - Control field inclusion (boolean or predicate)
 - `.setPrivate(value)` - Mark as private/masked
-- `.setCoerce(value)` - Enable automatic type coercion
+- `.setCoerce(value)` - Enable automatic type coercion (see [Coercion](#coercion))
 - `.setDefault(value)` - Set default value
+
+### Coercion
+
+With `.setCoerce(true)`, input is converted before validation using only these conversions. Anything else is left as it is and fails the type check. `null` and absent values are never converted.
+
+| Target    | Converts                                                                                                  | Into                                             |
+| --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `number`  | a string in JSON number syntax, after trimming spaces, tabs and line breaks (`"12"`, `" -1.5 "`, `"1e3"`) | that number                                      |
+| `number`  | an empty or whitespace-only string                                                                        | no value, so `required` applies                  |
+| `boolean` | exactly `"true"` / `"false"`                                                                              | `true` / `false`                                 |
+| `boolean` | an empty string                                                                                           | no value, so `required` applies                  |
+| `string`  | a number                                                                                                  | its shortest form, as in JSON (`12` → `"12"`)    |
+| `string`  | a boolean                                                                                                 | `"true"` / `"false"`                             |
+| `array`   | a string                                                                                                  | an array of its characters (Unicode code points) |
+
+Not converted, for example: `"0x10"`, `"+1"` or `true` to a number, `"0"` or `"no"` to a boolean, and a `Set` to an array. Rule parameters and referenced values follow the same table, so `min: "5"` works like `min: 5`.
 
 ### Conditional Rules
 
