@@ -22,3 +22,4 @@ Rule parameters and referenced values use the same table, so `min: "5"` still wo
 - Hex, binary and octal strings (`"0x10"`), strings with a leading `+`, leading zeros or a bare `.` (`"+1"`, `"01"`, `".5"`), and booleans or arrays (`true`, `[5]`) are no longer converted to a number. They fail the type check.
 - A `boolean` only accepts `"true"` and `"false"`. Other strings (`"0"`, `"no"`, `"FALSE"`) and numbers fail the type check. An empty string is no value.
 - Non-string iterables such as a `Set` are no longer converted to an array.
+- `dateAdd` converts its amount with the same table. An empty-string amount now gives no value; before, it counted as `0` and returned the date unchanged.

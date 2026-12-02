@@ -2,14 +2,9 @@ import { type Schema, SchemaType } from "../types";
 import { isBoolean, isNumber, isString } from "../validate/validate-type";
 
 /**
- * Function that tries to cast a value to the correct chema type:
- * e.g.:
- * "12" -> 12
- * or
- * true -> "true", 12 -> "12"
+ * Applies `coerce` when the schema has `coerce: true`; otherwise returns the value unchanged.
  */
 export function coerceSchema<T extends Schema>(schema: T, value: unknown): unknown {
-  // Only 'coerce' when requestd
   if (!("coerce" in schema && schema.coerce === true)) {
     return value;
   }
