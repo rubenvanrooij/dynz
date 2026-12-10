@@ -1,6 +1,7 @@
 import type { Predicate } from "../../functions";
 import type { DiscriminatedMemberValue, JsonRecord, Schema, SchemaMeta } from "../../types";
 import { SchemaType } from "../../types";
+import { toWireDates } from "../../utils/wire-dates";
 import type { CheckMember, DiscriminatedUnionSchema } from "./types";
 
 type SchemaMember = Record<string, Schema | string | number | boolean>;
@@ -72,7 +73,8 @@ function createFluent<TKey extends string, TMembers extends SchemaMember[], TPro
     setMutable: <P extends boolean | Predicate>(v: P) => setProp("mutable", v),
     setIncluded: <P extends boolean | Predicate>(v: P) => setProp("included", v),
     setPrivate: <P extends boolean>(v: P) => setProp("private", v),
-    setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TMembers[number]>>(v: V) => setProp("default", v),
+    setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TMembers[number]>>(v: V) =>
+      setProp("default", toWireDates(v)),
     setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),

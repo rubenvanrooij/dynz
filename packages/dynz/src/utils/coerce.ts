@@ -1,5 +1,6 @@
 import { type Schema, SchemaType } from "../types";
 import { isBoolean, isIterable, isNumber, isString } from "../validate/validate-type";
+import { parseDateTime } from "./parse-date-time";
 
 /**
  * Function that tries to cast a value to the correct chema type:
@@ -9,6 +10,11 @@ import { isBoolean, isIterable, isNumber, isString } from "../validate/validate-
  * true -> "true", 12 -> "12"
  */
 export function coerceSchema<T extends Schema>(schema: T, value: unknown): unknown {
+  // An RFC 3339 string is how a date travels as JSON, so a date field reads it without `coerce`.
+  if (schema.type === SchemaType.DATE && isString(value)) {
+    return parseDateTime(value) ?? value;
+  }
+
   // Only 'coerce' when requestd
   if (!("coerce" in schema && schema.coerce === true)) {
     return value;
@@ -24,8 +30,11 @@ export function coerce<T extends SchemaType>(type: T, value: unknown): unknown {
 
   switch (type) {
     case SchemaType.DATE: {
-      if (isNumber(value) || isString(value)) {
+      if (isNumber(value)) {
         return new Date(value);
+      }
+      if (isString(value)) {
+        return parseDateTime(value) ?? value;
       }
       return value;
     }
