@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { age, dateAdd, dateDiff, endOf, eq, gt, gte, lt, lte, neq, sameCalendar, startOf, v } from "./functions";
+import {
+  age,
+  dateAdd,
+  dateDiff,
+  endOf,
+  eq,
+  gt,
+  isFirstDayOf,
+  isLastDayOf,
+  gte,
+  lt,
+  lte,
+  neq,
+  sameCalendar,
+  startOf,
+  v,
+} from "./functions";
 import { ref } from "./reference";
 import { array, boolean, date, object } from "./schemas";
 import { serialize } from "./serialize";
@@ -116,12 +132,26 @@ describe("dates as RFC 3339 strings", () => {
       startOf: flag(eq(startOf(D("2024-06-15T13:00:00Z"), "day"), ref("when"))),
       endOf: flag(gt(endOf(D("2024-06-14T00:00:00Z"), "day"), D("2024-06-14T23:59:00Z"))),
       sameCalendar: flag(sameCalendar(D("2024-06-01T00:00:00Z"), ref("when"), "month")),
+      isFirstDayOf: flag(isFirstDayOf(D("2024-06-01T00:00:00Z"), "month")),
+      isLastDayOf: flag(isLastDayOf(D("2024-12-31T00:00:00Z"), "year")),
     });
 
     const flags = Object.fromEntries(
-      ["age", "staticAge", "eq", "neq", "gt", "lt", "dateAdd", "dateDiff", "startOf", "endOf", "sameCalendar"].map(
-        (key) => [key, true]
-      )
+      [
+        "age",
+        "staticAge",
+        "eq",
+        "neq",
+        "gt",
+        "lt",
+        "dateAdd",
+        "dateDiff",
+        "startOf",
+        "endOf",
+        "sameCalendar",
+        "isFirstDayOf",
+        "isLastDayOf",
+      ].map((key) => [key, true])
     );
     const input = { birthDate: "2000-01-01", when: "2024-06-15T00:00:00Z", ...flags };
     const expected = {

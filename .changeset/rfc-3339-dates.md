@@ -16,3 +16,4 @@ Dates in a schema and in data are RFC 3339 strings, so a schema behaves the same
 - Other formats (`03/01/2024`, `Mar 1 2024`, `2024/03/01`) fail the type check.
 - Days and times that don't exist (`2023-02-31`, `T24:00:00Z`) fail the type check instead of rolling over to another day.
 - A static `Date` read from a built schema is now a string: `v(new Date(0)).value` is `"1970-01-01T00:00:00.000Z"`. Its TypeScript type is still `Date`.
+- `size(new Date(...))` now returns the length of the stored string, as it already did after a JSON round-trip. Before, it returned epoch milliseconds in-process. `size(ref("dateField"))` still returns epoch milliseconds.

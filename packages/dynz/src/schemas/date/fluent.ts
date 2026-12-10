@@ -161,9 +161,9 @@ export type DateFluent<TRules extends Rule[], TProps> = {
      * The default satisfies `required`, is validated against the field's own rules just
      * like a supplied value would be, and appears in the validated output. A `ref()` to
      * this field from elsewhere in the schema resolves to the default too, when the
-     * field itself is empty — including once this schema has been through
-     * `serialize()` and `JSON.parse()`, at which point the default is an ISO string; it
-     * is coerced back into a `Date` wherever it's used.
+     * field itself is empty. The default is stored as its RFC 3339 string
+     * (`toISOString()`), the same before and after `serialize()`, and read back as a
+     * `Date` wherever it's used.
      *
      * @param value - Default Date value
      */
