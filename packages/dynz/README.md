@@ -761,6 +761,28 @@ Date (UTC, `unit` is `"day" | "month" | "year"`):
 - `startOf(date, unit)` - First moment of the day, month or year
 - `endOf(date, unit)` - Last moment of the day, month or year
 
+String (numbers and booleans are converted to a string first; any other value gives `undefined`):
+
+- `lowercase(value)` - Convert to lowercase (Unicode case mapping, the same in every locale)
+- `uppercase(value)` - Convert to uppercase (Unicode case mapping, the same in every locale; `"straße"` becomes `"STRASSE"`)
+- `trim(value)` - Strip leading and trailing ASCII whitespace: space, `\t`, `\n`, `\v`, `\f` and `\r`. Other Unicode spaces, such as the no-break space (U+00A0), are kept, so every runtime gives the same result.
+
+```typescript
+const schema = d.object({
+  email: d.string(),
+  // the confirmation must match, ignoring case
+  confirmEmail: d
+    .string()
+    .satisfies(
+      d.eq(d.lowercase(d.ref("confirmEmail")), d.lowercase(d.ref("email"))),
+    ),
+  // must not be blank
+  name: d.string().satisfies(d.gte(d.size(d.trim(d.ref("name"))), 1)),
+  // computed field holding the normalized email
+  normalizedEmail: d.expr(d.trim(d.lowercase(d.ref("email")))),
+});
+```
+
 Utility:
 
 - `age(dateValue)` - Age in years derived from a date value
