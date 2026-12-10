@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { and, dateAdd, eq, gt, gte, isIn, isNotIn, lt, lte, matches, neq, or, sameCalendar, v } from "../functions";
+import {
+  and,
+  dateAdd,
+  eq,
+  gt,
+  gte,
+  isIn,
+  isNotIn,
+  lowercase,
+  lt,
+  lte,
+  matches,
+  neq,
+  or,
+  sameCalendar,
+  trim,
+  uppercase,
+  v,
+} from "../functions";
 import { ref } from "../reference";
 import { date, discriminatedUnion, number, object, string } from "../schemas";
 import { getConditionDependencies, getRulesDependencies, getRulesDependenciesMap } from "./get-condition-dependencies";
@@ -261,6 +279,16 @@ describe("getRulesDependenciesMap", () => {
           "$.dateTwo": new Set(["$.dateOne"]),
         },
       });
+    });
+
+    it("should extract references nested in string transformers", () => {
+      const schema = object({
+        a: string(),
+        b: string(),
+        c: string().satisfies(eq(lowercase(ref("a")), uppercase(trim(ref("b"))))),
+      });
+
+      expect(getRulesDependencies(schema, "c")).toEqual(["$.a", "$.b"]);
     });
   });
 

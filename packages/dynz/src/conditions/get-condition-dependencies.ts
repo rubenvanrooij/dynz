@@ -47,6 +47,9 @@ export function getConditionDependencies(input: Predicate | Transformer, path: s
     case "start_of":
     case "end_of":
     case "is_boundary_day":
+    case "lowercase":
+    case "uppercase":
+    case "trim":
       return getParamaterDependencies(input.value, path, schema);
     case "lookup":
       return [

@@ -8,6 +8,7 @@ import { divideFunction, divideFunctionType } from "./divide-function";
 import { endOfFunction, endOfFunctionType } from "./end-of-function";
 import { floorFunction, floorFunctionType } from "./floor-function";
 import { lookupFunction, lookupFunctionType } from "./lookup-function";
+import { lowercaseFunction, lowercaseFunctionType } from "./lowercase-function";
 import { maxFunction, maxFunctionType } from "./max-function";
 import { minFunction, minFunctionType } from "./min-function";
 import { multiplyFunction, multiplyFunctionType } from "./multiply-function";
@@ -18,6 +19,8 @@ import { startOfFunction, startOfFunctionType } from "./start-of-function";
 import { subFunction, subFunctionType } from "./sub-function";
 import { sumFunction, sumFunctionType } from "./sum-function";
 import { tanFunction, tanFunctionType } from "./tan-function";
+import { trimFunction, trimFunctionType } from "./trim-function";
+import { uppercaseFunction, uppercaseFunctionType } from "./uppercase-function";
 
 export const TRANSFORMERS = {
   [atanFunctionType]: atanFunction,
@@ -40,4 +43,7 @@ export const TRANSFORMERS = {
   [dateDiffFunctionType]: dateDiffFunction,
   [endOfFunctionType]: endOfFunction,
   [startOfFunctionType]: startOfFunction,
+  [lowercaseFunctionType]: lowercaseFunction,
+  [uppercaseFunctionType]: uppercaseFunction,
+  [trimFunctionType]: trimFunction,
 } as const;
