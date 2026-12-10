@@ -399,6 +399,32 @@ describe("validate", () => {
   });
 
   describe("type validation", () => {
+    it.each(["2023-02-31", "2023-02-29", "nope"])(
+      "should fail with a type error when a coerced date gets the impossible date %s",
+      async (birthdate) => {
+        const schema = object({ birthdate: date().setCoerce(true) });
+        const result = await validate(schema, undefined, { birthdate });
+
+        expect(result).toEqual({
+          success: false,
+          errors: [
+            expect.objectContaining({
+              path: "$.birthdate",
+              code: ErrorCode.TYPE,
+              expectedType: SchemaType.DATE,
+            }),
+          ],
+        });
+      }
+    );
+
+    it("should coerce a real calendar date string to a date", async () => {
+      const schema = object({ birthdate: date().setCoerce(true) });
+      const result = await validate(schema, undefined, { birthdate: "2024-02-29" });
+
+      expect(result).toEqual({ success: true, values: { birthdate: new Date("2024-02-29T00:00:00.000Z") } });
+    });
+
     it("should fail when string value is not a string", async () => {
       const schema = string();
       const result = await validate(schema, undefined, 42);

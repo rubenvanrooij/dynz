@@ -59,6 +59,50 @@ describe("coerce", () => {
       expect(result).toEqual(new Date(1640995200000));
     });
 
+    it.each([
+      ["2024-02-29", "2024-02-29T00:00:00.000Z"],
+      ["2000-02-29", "2000-02-29T00:00:00.000Z"],
+      ["2023-12-31T23:59:59Z", "2023-12-31T23:59:59.000Z"],
+      ["2023-12-31t23:59:59.123z", "2023-12-31T23:59:59.123Z"],
+      ["2023-06-15 10:30:00+02:00", "2023-06-15T08:30:00.000Z"],
+      ["2023-06-15T10:30-05:30", "2023-06-15T16:00:00.000Z"],
+    ])("should coerce valid date string %s", (value, expected) => {
+      const result = coerceSchema({ type: SchemaType.DATE, coerce: true }, value);
+
+      expect(result).toEqual(new Date(expected));
+    });
+
+    it("should read a date-time without offset as local time", () => {
+      const result = coerceSchema({ type: SchemaType.DATE, coerce: true }, "2024-06-15T10:00:00");
+
+      expect(result).toEqual(new Date(2024, 5, 15, 10, 0, 0));
+    });
+
+    it.each([
+      "2023-02-29",
+      "2023-02-31",
+      "1900-02-29",
+      "2023-04-31",
+      "2023-13-01",
+      "2023-00-10",
+      "2023-01-00",
+      "2023-01-01T24:00:00Z",
+      "2023-01-01T25:00",
+      "2023-01-01T10:60:00Z",
+      "2023-01-01T10:00:60Z",
+      "2023-01-01T10:00:00+24:00",
+      "2023-01-01T10:00:00+02:60",
+      "2023-1-1",
+      "2023/01/01",
+      "Jan 1 2023",
+      "nope",
+      "",
+    ])("should leave impossible or malformed date string %j as a string", (value) => {
+      const result = coerceSchema({ type: SchemaType.DATE, coerce: true }, value);
+
+      expect(result).toBe(value);
+    });
+
     it("should return original value if not string or number", () => {
       const schema = { type: SchemaType.DATE, coerce: true };
       const value = { custom: "object" };
