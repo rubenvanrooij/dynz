@@ -4,6 +4,11 @@ import { isEqualValue } from "./is-equal-value";
 const d = (iso: string) => new Date(iso);
 
 describe("isEqualValue", () => {
+  it("does not match a date against an impossible or non-ISO date string", () => {
+    expect(isEqualValue(d("2023-03-03T00:00:00Z"), "2023-02-31")).toBe(false);
+    expect(isEqualValue(d("2023-01-01T00:00:00Z"), "2023/01/01")).toBe(false);
+  });
+
   it("compares dates by instant", () => {
     expect(isEqualValue(d("2026-03-01T00:00:00Z"), d("2026-03-01T00:00:00Z"))).toBe(true);
     expect(isEqualValue(d("2026-03-01T00:00:00Z"), d("2026-03-01T00:00:01Z"))).toBe(false);

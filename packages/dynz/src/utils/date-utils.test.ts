@@ -4,6 +4,12 @@ import { toDate } from "./date-utils";
 const d = (iso: string) => new Date(iso);
 
 describe("toDate", () => {
+  it("rejects impossible and non-ISO date strings instead of rolling them over", () => {
+    expect(toDate("2023-02-31")).toBeUndefined();
+    expect(toDate("2023-01-01T24:00:00Z")).toBeUndefined();
+    expect(toDate("Jan 1 2023")).toBeUndefined();
+  });
+
   it("accepts Dates, ISO strings and epoch milliseconds", () => {
     expect(toDate(d("2026-03-15T10:00:00Z"))).toEqual(d("2026-03-15T10:00:00Z"));
     expect(toDate("2026-03-15T10:00:00Z")).toEqual(d("2026-03-15T10:00:00Z"));
