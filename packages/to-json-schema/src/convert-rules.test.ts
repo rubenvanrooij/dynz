@@ -84,6 +84,13 @@ describe("applyRule", () => {
     expect(jsonSchema).toEqual({ format: "email" });
   });
 
+  it("maps iso_date to the date format", () => {
+    const jsonSchema: JsonSchema = {};
+    applyRule(jsonSchema, { type: "iso_date" }, "string", ctx);
+
+    expect(jsonSchema).toEqual({ format: "date" });
+  });
+
   it("maps is_numeric to a numeric pattern", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "is_numeric" }, "string", ctx);

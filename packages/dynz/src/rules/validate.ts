@@ -7,6 +7,7 @@ import { emailRule } from "./email-rule";
 import { equalsRule } from "./equals-rule";
 import { includesRule } from "./includes-rule";
 import { isNumericRule } from "./is-numeric-rule";
+import { isoDateRule } from "./iso-date-rule";
 import { maxDateRule } from "./max-date-rule";
 import { maxEntriesRule } from "./max-entries-rule";
 import { maxLengthRule } from "./max-length-rule";
@@ -45,6 +46,8 @@ export function validateRule(context: ValidateRuleContextUnion<Schema>) {
       return includesRule(context);
     case "is_numeric":
       return isNumericRule(context);
+    case "iso_date":
+      return isoDateRule(context);
     case "max_date":
       return maxDateRule(context);
     case "max_entries":

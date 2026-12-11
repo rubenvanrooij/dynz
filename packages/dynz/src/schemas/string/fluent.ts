@@ -6,6 +6,7 @@ import {
   buildEqualsRule,
   buildIncludesRule,
   buildIsNumericRule,
+  buildIsoDateRule,
   buildMaxLengthRule,
   buildMinLengthRule,
   buildNotEqualsRule,
@@ -20,6 +21,7 @@ import {
   type EqualsRule,
   type IncludesRule,
   type IsNumericRule,
+  type IsoDateRule,
   type MaxLengthRule,
   type MinLengthRule,
   type NotEqualsRule,
@@ -72,6 +74,7 @@ export type StrRuleBuilder<TRules extends Rule[]> = {
     code?: string
   ) => StrRuleBuilder<Push<TRules, NotEqualsRule<ToParam<P>>>>;
   isNumeric: (code?: string) => StrRuleBuilder<Push<TRules, IsNumericRule>>;
+  isoDate: (code?: string) => StrRuleBuilder<Push<TRules, IsoDateRule>>;
   oneOf: <P extends ParamaterValue[]>(values: P, code?: string) => StrRuleBuilder<Push<TRules, OneOfRule<P>>>;
   notOneOf: <P extends ParamaterValue[]>(values: P, code?: string) => StrRuleBuilder<Push<TRules, NotOneOfRule<P>>>;
   includes: <P extends ParamaterValue | string>(
@@ -132,6 +135,8 @@ export type StrFluent<TRules extends Rule[], TProps> = {
     ) => StrFluent<Push<TRules, NotEqualsRule<ToParam<P>>>, TProps>;
     /** Validates string contains only numeric characters. @param code - Optional error code */
     isNumeric: (code?: string) => StrFluent<Push<TRules, IsNumericRule>, TProps>;
+    /** Validates string is a calendar date in the form yyyy-MM-dd that exists (no time or offset). @param code - Optional error code */
+    isoDate: (code?: string) => StrFluent<Push<TRules, IsoDateRule>, TProps>;
     /** Validates string is one of allowed values. @param values - Array of allowed values. @param code - Optional error code */
     oneOf: <P extends ParamaterValue[]>(values: P, code?: string) => StrFluent<Push<TRules, OneOfRule<P>>, TProps>;
     /** Validates string is not one of forbidden values. @param values - Array of forbidden values. @param code - Optional error code */
@@ -220,6 +225,7 @@ function createRuleBuilder<TRules extends Rule[]>(rules: TRules): StrRuleBuilder
     notEquals: <P extends ParamaterValue<string> | string>(value: P, code?: string) =>
       push(buildNotEqualsRule(toParamaterValue(value), code)),
     isNumeric: (code?: string) => push(buildIsNumericRule(code)),
+    isoDate: (code?: string) => push(buildIsoDateRule(code)),
     oneOf: <P extends ParamaterValue[]>(values: P, code?: string) => push(buildOneOfRule(values, code)),
     notOneOf: <P extends ParamaterValue[]>(values: P, code?: string) => push(buildNotOneOfRule(values, code)),
     includes: <P extends ParamaterValue | string>(value: P, code?: string) =>
@@ -257,6 +263,7 @@ function createFluent<TRules extends Rule[], TProps>(rules: TRules, props: TProp
     notEquals: <P extends ParamaterValue<string> | string>(value: P, code?: string) =>
       pushRule(buildNotEqualsRule(toParamaterValue(value), code)),
     isNumeric: (code?: string) => pushRule(buildIsNumericRule(code)),
+    isoDate: (code?: string) => pushRule(buildIsoDateRule(code)),
     oneOf: <P extends ParamaterValue[]>(values: P, code?: string) => pushRule(buildOneOfRule(values, code)),
     notOneOf: <P extends ParamaterValue[]>(values: P, code?: string) => pushRule(buildNotOneOfRule(values, code)),
     includes: <P extends ParamaterValue | string>(value: P, code?: string) =>

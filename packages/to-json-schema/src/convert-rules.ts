@@ -150,6 +150,11 @@ export function applyRule(
       break;
     }
 
+    case "iso_date": {
+      setKeyword(jsonSchema, "format", "date");
+      break;
+    }
+
     case "is_numeric": {
       // Best-effort approximation: JSON Schema has no dedicated "numeric string" keyword.
       setKeyword(jsonSchema, "pattern", "^[+-]?\\d+(\\.\\d+)?$");

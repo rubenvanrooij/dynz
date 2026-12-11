@@ -7,6 +7,7 @@ import type { EmailRule } from "./email-rule";
 import type { EqualsRule } from "./equals-rule";
 import type { IncludesRule } from "./includes-rule";
 import type { IsNumericRule } from "./is-numeric-rule";
+import type { IsoDateRule } from "./iso-date-rule";
 import type { MaxDateRule } from "./max-date-rule";
 import type { MaxEntriesRule } from "./max-entries-rule";
 import type { MaxLengthRule } from "./max-length-rule";
@@ -37,6 +38,7 @@ export type Rule =
   | EqualsRule
   | IncludesRule
   | IsNumericRule
+  | IsoDateRule
   | MaxDateRule
   | MaxEntriesRule
   | MaxLengthRule
