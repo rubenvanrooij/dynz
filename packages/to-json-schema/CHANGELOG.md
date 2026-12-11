@@ -1,5 +1,38 @@
 # @dynz/to-json-schema
 
+## 0.3.0
+
+### Minor Changes
+
+- 295cca5: Add `string().isoDate(code?)` for calendar dates such as a birthdate. It passes only a `yyyy-MM-dd` string naming a day that exists (`"2024-02-29"`), and fails with code `iso_date` for days that don't exist (`"2023-02-31"`), other formats and date-times. The pattern is exported as `ISO_DATE_PATTERN`. `@dynz/to-json-schema` maps the rule to `format: "date"`.
+- d6718b9: `toStandardJsonSchema` now defaults to `strict: false` and returns the plain JSON Schema of the dynz schema: an optional property keeps its own type and is left out of `required`, and objects get no `additionalProperties: false`. That is the schema OpenAPI documents, request validators and MCP tool input expect.
+
+  For LLM structured outputs (OpenAI `strict: true`, Anthropic's native structured output), pass `strict: true`. Its output is unchanged.
+
+  **BREAKING:** calls without a `strict` option return a different schema. To keep the previous output, pass `{ strict: true }`.
+
+- fda2645: `JsonSchema`, the type `toStandardJsonSchema` returns, types its keywords the way JSON Schema 2020-12 and OpenAPI 3.1 define them. The result can be passed to an OpenAPI 3.1 `SchemaObject` (`openapi3-ts`, `@hono/zod-openapi`) or a `json-schema-typed` schema without a cast.
+  - `type` is one of `"string" | "number" | "integer" | "boolean" | "object" | "array" | "null"`, or an array of those. The union is exported as `JsonSchemaTypeName`.
+  - `anyOf`, `additionalProperties`, `$defs`, `prefixItems` and `propertyNames` are typed as nested `JsonSchema`s, next to the keywords that already were.
+
+  **BREAKING (types only):** code that assigns an arbitrary `string` to `type` on a `JsonSchema` no longer compiles. The generated schemas are unchanged.
+
+### Patch Changes
+
+- ea7ff4b: The JSON Schema for a `date()` field now accepts both forms dynz accepts: a date-time with an offset (`"2020-05-14T10:00:00Z"`) and a full-date (`"2020-05-14"`). It is `{ type: "string", anyOf: [{ format: "date-time" }, { format: "date" }] }`. Before, it was `format: "date-time"` only, so a validator that checks formats rejected `"2020-05-14"` although dynz accepts it. Under `strict`, the `type: "string"` sits on each `anyOf` branch instead of the node, because Anthropic structured outputs reject `type` next to `anyOf`.
+- c102855: The JSON Schema for a `file()` field now includes `contentEncoding: "base64"`, so it is `{ type: "string", contentEncoding: "base64" }`, plus `contentMediaType` when the field has a static `mime_type` rule. Tools need the encoding to know how to read `contentMediaType` on a string. This describes a file sent inside a JSON document; multipart uploads (OpenAPI `format: binary`) are not covered. Validators don't check `contentEncoding` by default, so they accept the same values as before.
+- e723de1: Conversion warnings and errors now say which field they are about. Each message starts with the field's path in dynz notation (`$.travel.kilometers`, `$.extras.[]`), the same paths `findSchemaByPath()` takes and `validate()` errors use. This applies to `console.warn` messages under `errorMode: "warn"` and to the `Error.message` under `errorMode: "throw"`.
+- 714b7c7: A private field's `default` and its meta annotations (`$id`, `title`, `description`, `deprecated`) now sit on the plain/masked wrapper instead of on the value schema inside it. The default is given in the wrapper's wire form, `{ "state": "plain", "value": X }`, so tools that fill in defaults use it. Date defaults are ISO strings inside that object. Other meta keys, such as `examples` or `format`, describe the value and stay on the value schema. Non-private fields are unchanged.
+- Updated dependencies [e9cf893]
+- Updated dependencies [83a3afd]
+- Updated dependencies [726a1d6]
+- Updated dependencies [295cca5]
+- Updated dependencies [3da6294]
+- Updated dependencies [e1376cf]
+- Updated dependencies [11900ae]
+- Updated dependencies [4755fb9]
+  - dynz@1.5.0
+
 ## 0.2.0
 
 ### Minor Changes
