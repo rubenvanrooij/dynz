@@ -257,6 +257,78 @@ describe("convertSchema", () => {
     });
   });
 
+  describe("private field default and meta", () => {
+    const masked = {
+      type: "object",
+      properties: { state: { const: "masked" }, value: { type: "string" } },
+      required: ["state", "value"],
+    };
+
+    it("puts the default on the wrapper in its plain wire form, not on the inner value", () => {
+      expect(convertSchema(string().setPrivate(true).setDefault("x"), ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        default: { state: "plain", value: "x" },
+      });
+    });
+
+    it("serializes a Date default to an ISO string inside the wrapper default", () => {
+      const defaultDate = new Date("2024-01-01T00:00:00.000Z");
+      const result = convertSchema(date().setPrivate(true).setDefault(defaultDate), ctx);
+      expect(result.default).toEqual({ state: "plain", value: "2024-01-01T00:00:00.000Z" });
+      expect(JSON.stringify(result.oneOf)).not.toContain('"default"');
+    });
+
+    it("puts the meta annotation keys on the wrapper, not on the inner value", () => {
+      const schema = string()
+        .setPrivate(true)
+        .setMeta({ id: "secret", title: "Secret", description: "A secret", deprecated: true });
+      expect(convertSchema(schema, ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        $id: "secret",
+        title: "Secret",
+        description: "A secret",
+        deprecated: true,
+      });
+    });
+
+    it("keeps pass-through meta keys on the inner value, where they describe the value", () => {
+      const schema = string()
+        .setPrivate(true)
+        .setMeta({ title: "Email", examples: ["a@b.nl"], format: "email" });
+      expect(convertSchema(schema, ctx)).toEqual({
+        oneOf: [
+          {
+            type: "object",
+            properties: {
+              state: { const: "plain" },
+              value: { type: "string", examples: ["a@b.nl"], format: "email" },
+            },
+            required: ["state"],
+          },
+          masked,
+        ],
+        title: "Email",
+      });
+    });
+
+    it("keeps the default on the wrapper of a non-mandatory field in a strict object", () => {
+      const schema = object({ secret: string().optional().setPrivate(true).setDefault("x") });
+      const result = convertSchema(schema, { ...ctx, strict: true, unionKeyword: "anyOf" });
+      const secret = result.properties?.secret as { anyOf: Record<string, unknown>[] };
+
+      // strict wraps the non-mandatory field in anyOf [field, null]; the field is the privacy wrapper
+      expect(secret.anyOf[1]).toEqual({ type: "null" });
+      expect(secret.anyOf[0]?.default).toEqual({ state: "plain", value: "x" });
+      expect(JSON.stringify(secret.anyOf[0]?.anyOf)).not.toContain('"default"');
+    });
+  });
+
   it("carries over a static default value", () => {
     expect(convertSchema(string().setDefault("hi"), ctx)).toEqual({ type: "string", default: "hi" });
   });
