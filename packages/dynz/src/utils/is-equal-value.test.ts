@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isDeepEqualValue, isEqualValue } from "./is-equal-value";
+import { mask, plain } from "../private";
+import { array, date, discriminatedUnion, number, object, string } from "../schemas";
+import { isDeepEqualValue, isEqualValue, isSchemaValueEqual } from "./is-equal-value";
 
 const d = (iso: string) => new Date(iso);
 
@@ -111,5 +113,62 @@ describe("isDeepEqualValue", () => {
     const bare = Object.assign(Object.create(null), { x: 1, y: 2 });
     expect(isDeepEqualValue(bare, { y: 2, x: 1 })).toBe(true);
     expect(isDeepEqualValue(bare, { x: 1, y: 3 })).toBe(false);
+  });
+});
+
+describe("isSchemaValueEqual", () => {
+  it("compares the values of a date schema by instant, whatever their spelling", () => {
+    const schema = date();
+    expect(isSchemaValueEqual(schema, "2024-03-01", "2024-03-01T00:00:00Z")).toBe(true);
+    expect(isSchemaValueEqual(schema, "2024-03-01T00:00:00.000Z", "2024-03-01T01:00:00+01:00")).toBe(true);
+    expect(isSchemaValueEqual(schema, "2024-03-01", d("2024-03-01T00:00:00Z"))).toBe(true);
+    expect(isSchemaValueEqual(schema, "2024-03-01", "2024-03-02")).toBe(false);
+    expect(isSchemaValueEqual(schema, d("2024-03-01T00:00:00Z"), "2024-03-01T00:00:01Z")).toBe(false);
+  });
+
+  it("compares a date value that is not RFC 3339 by its text", () => {
+    expect(isSchemaValueEqual(date(), "2024/03/01", "2024/03/01")).toBe(true);
+    expect(isSchemaValueEqual(date(), "2024/03/01", "2024-03-01")).toBe(false);
+    expect(isSchemaValueEqual(date(), d("invalid"), d("invalid"))).toBe(true);
+  });
+
+  it("compares date-like text in a string schema by its text", () => {
+    expect(isSchemaValueEqual(string(), "2024-03-01", "2024-03-01T00:00:00Z")).toBe(false);
+  });
+
+  it("compares array items with the item schema", () => {
+    const schema = array(date());
+    expect(isSchemaValueEqual(schema, ["2024-03-01"], [d("2024-03-01T00:00:00Z")])).toBe(true);
+    expect(isSchemaValueEqual(schema, ["2024-03-01"], ["2024-03-01", "2024-03-02"])).toBe(false);
+  });
+
+  it("compares object members with their field schemas, in any order", () => {
+    const schema = object({ start: date(), count: number() });
+    expect(
+      isSchemaValueEqual(schema, { start: "2024-03-01", count: 1 }, { count: 1, start: "2024-03-01T00:00:00Z" })
+    ).toBe(true);
+    expect(isSchemaValueEqual(schema, { start: "2024-03-01", count: 1 }, { start: "2024-03-01", count: 2 })).toBe(
+      false
+    );
+    expect(isSchemaValueEqual(schema, { start: "2024-03-01" }, { start: "2024-03-01", extra: 1 })).toBe(false);
+  });
+
+  it("compares the members of a discriminated union with the matching member's schemas", () => {
+    const schema = discriminatedUnion("kind", [
+      { kind: "trip", start: date() },
+      { kind: "note", text: string() },
+    ]);
+    expect(
+      isSchemaValueEqual(schema, { kind: "trip", start: "2024-03-01" }, { kind: "trip", start: "2024-03-01T00:00:00Z" })
+    ).toBe(true);
+    expect(
+      isSchemaValueEqual(schema, { kind: "trip", start: "2024-03-01" }, { kind: "note", start: "2024-03-01" })
+    ).toBe(false);
+  });
+
+  it("compares plain private values by their value, and masked ones as they are", () => {
+    const schema = date().setPrivate(true);
+    expect(isSchemaValueEqual(schema, plain("2024-03-01"), plain("2024-03-01T00:00:00Z"))).toBe(true);
+    expect(isSchemaValueEqual(schema, mask("2024-03-01"), plain("2024-03-01"))).toBe(false);
   });
 });
