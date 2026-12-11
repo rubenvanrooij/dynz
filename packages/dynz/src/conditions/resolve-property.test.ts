@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { v } from "../functions";
 import { eq } from "../functions/equals-function";
 import { ref } from "../reference";
-import { discriminatedUnion, object, string } from "../schemas";
+import { boolean, discriminatedUnion, object, string } from "../schemas";
 import type { ResolveContext } from "../types";
+import { validate } from "../validate";
 import { resolveProperty } from "./resolve-property";
 
 describe("resolveProperty", () => {
@@ -121,6 +122,56 @@ describe("resolveProperty", () => {
 
     it("is not included for a path no member declares", () => {
       expect(resolveIncluded("$.payment.doesNotExist", { payment: { method: "card" } })).toBe(false);
+    });
+  });
+
+  // `$.flag` and `$.a.flag` differ, so a relative `ref("flag")` on the root gives a different
+  // result depending on the path it is resolved with.
+  describe("a predicate on the root", () => {
+    const fields = {
+      flag: boolean().optional(),
+      a: object({ flag: boolean().optional(), b: string() }),
+    };
+
+    it("is evaluated with path $, so ref() reads a field of the root", () => {
+      const schema = object(fields).setRequired(eq(ref("flag"), v(true)));
+      const context: ResolveContext = { schema, values: { flag: true, a: { flag: false, b: "x" } } };
+
+      expect(resolveProperty("required", "$.a.b", true, context)).toBe(true);
+      expect(resolveProperty("required", "$.a", true, context)).toBe(true);
+      expect(resolveProperty("required", "$", true, context)).toBe(true);
+    });
+
+    it("applies its result to every field, also when a nested field of the same name differs", () => {
+      const schema = object(fields).setRequired(eq(ref("flag"), v(true)));
+      const context: ResolveContext = { schema, values: { flag: false, a: { flag: true, b: "x" } } };
+
+      expect(resolveProperty("required", "$.a.b", true, context)).toBe(false);
+    });
+
+    it("requires a nested field when the root is required", async () => {
+      const schema = object({
+        flag: boolean().optional(),
+        a: object({ flag: boolean().optional(), b: string() }),
+      }).setRequired(eq(ref("flag"), v(true)));
+
+      const result = await validate(schema, undefined, { flag: true, a: { flag: false } });
+
+      expect(result.success === false && result.errors.map((error) => [error.path, error.code])).toEqual([
+        ["$.a.b", "required"],
+      ]);
+    });
+
+    it("lets a nested field change when the root is mutable", async () => {
+      const schema = object(fields).setMutable(eq(ref("flag"), v(true)));
+
+      const result = await validate(
+        schema,
+        { flag: true, a: { flag: false, b: "x" } },
+        { flag: true, a: { flag: false, b: "y" } }
+      );
+
+      expect(result.success).toBe(true);
     });
   });
 });

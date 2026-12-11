@@ -14,7 +14,8 @@ export function resolveProperty<T extends Schema>(
 
   const segments = path.split(/[.[\]]/).filter(Boolean);
 
-  // Check each ancestor path prefix (starting from first real field, skipping root "$")
+  // Check every node from the root (at "$") down to the field itself, each with its own path,
+  // so a relative reference in a predicate resolves against that node's parent.
   for (let i = 1; i <= segments.length; i++) {
     const currentPath = segments.slice(0, i).join(".");
     const nested = getNested(currentPath, context.schema, context.values);
@@ -34,7 +35,7 @@ export function resolveProperty<T extends Schema>(
     }
   }
 
-  return _resolveProperty(context.schema, property, path, defaultValue, context);
+  return true;
 }
 
 /**
