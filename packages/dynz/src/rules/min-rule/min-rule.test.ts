@@ -88,7 +88,7 @@ describe("minRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("min");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should be at least");
+    expect(result?.message).toContain("is less than");
   });
 
   it("should return undefined when resolved min is undefined", async () => {
@@ -133,7 +133,7 @@ describe("minRule validator", () => {
     });
 
     expect(result?.message).toContain("$.score");
-    expect(result?.message).toContain("should be at least 100");
+    expect(result?.message).toContain("is less than 100");
     expect(result?.code).toBe("min");
   });
 

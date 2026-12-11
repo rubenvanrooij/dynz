@@ -106,7 +106,7 @@ describe("maxSizeRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_size");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have a maximum size of 100");
+    expect(result?.message).toContain("is larger than 100 bytes");
     expect(result?.max).toBe(100);
   });
 
@@ -138,7 +138,7 @@ describe("maxSizeRule validator", () => {
     });
 
     expect(result?.message).toContain("$.uploadFile");
-    expect(result?.message).toContain("should have a maximum size of 50");
+    expect(result?.message).toContain("is larger than 50 bytes");
     expect(result?.code).toBe("max_size");
     expect(result?.max).toBe(50);
   });
@@ -172,7 +172,7 @@ describe("maxSizeRule validator", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_size");
-    expect(result?.message).toContain("should have a maximum size of 0");
+    expect(result?.message).toContain("is larger than 0 bytes");
   });
 
   it("should return undefined when zero file size and zero maximum", () => {

@@ -50,8 +50,7 @@ describe("includesRule validator - string", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("includes");
-    expect(result?.message).toContain("foobar");
-    expect(result?.message).toContain("baz");
+    expect(result?.message).toBe("The value foobar for schema test does not include baz");
     expect(result?.includes).toBe("baz");
   });
 

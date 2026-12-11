@@ -85,7 +85,7 @@ describe("minEntriesRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("min_entries");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have at least 3 entries");
+    expect(result?.message).toContain("has fewer than 3 entries");
     expect(result?.min).toBe(3);
   });
 
@@ -117,7 +117,7 @@ describe("minEntriesRule validator", () => {
     });
 
     expect(result?.message).toContain("$.userProfile");
-    expect(result?.message).toContain("should have at least 5 entries");
+    expect(result?.message).toContain("has fewer than 5 entries");
     expect(result?.code).toBe("min_entries");
     expect(result?.min).toBe(5);
   });
@@ -136,7 +136,7 @@ describe("minEntriesRule validator", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("min_entries");
-    expect(result?.message).toContain("should have at least 1 entries");
+    expect(result?.message).toContain("has fewer than 1 entries");
   });
 
   it("should return undefined when minimum is zero", () => {
