@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { toStandardJsonSchema } from "./to-standard-json-schema";
 
 describe("toStandardJsonSchema", () => {
-  it("defaults to strict mode: additionalProperties:false and every property required, non-mandatory ones widened to accept null", () => {
+  it("produces strict-mode output with strict: true: additionalProperties:false and every property required, non-mandatory ones widened to accept null", () => {
     const schema = object({
       email: string().email(),
       age: number().min(0).max(150).optional(),
@@ -12,7 +12,7 @@ describe("toStandardJsonSchema", () => {
       tags: array(string()).min(0),
     });
 
-    expect(toStandardJsonSchema(schema)).toEqual({
+    expect(toStandardJsonSchema(schema, { strict: true })).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
       additionalProperties: false,
@@ -29,7 +29,7 @@ describe("toStandardJsonSchema", () => {
     });
   });
 
-  it("opts out of strict mode with strict: false, reproducing the pre-strict shape", () => {
+  it("defaults to plain JSON Schema: optional fields keep their type and are left out of required", () => {
     const schema = object({
       email: string().email(),
       age: number().min(0).max(150).optional(),
@@ -38,7 +38,7 @@ describe("toStandardJsonSchema", () => {
       tags: array(string()).min(0),
     });
 
-    expect(toStandardJsonSchema(schema, { strict: false })).toEqual({
+    const expected = {
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
       properties: {
@@ -49,7 +49,10 @@ describe("toStandardJsonSchema", () => {
         tags: { type: "array", items: { type: "string" }, minItems: 0 },
       },
       required: ["email", "role", "tags"],
-    });
+    };
+
+    expect(toStandardJsonSchema(schema)).toEqual(expected);
+    expect(toStandardJsonSchema(schema, { strict: false })).toEqual(expected);
   });
 
   it("defaults to errorMode 'warn' for unresolvable rule values", () => {
@@ -79,7 +82,6 @@ describe("toStandardJsonSchema", () => {
     expect(toStandardJsonSchema(schema)).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
-      additionalProperties: false,
       properties: { name: { type: "string" } },
       required: ["name"],
     });
@@ -94,19 +96,41 @@ describe("toStandardJsonSchema", () => {
     expect(toStandardJsonSchema(schema, { mode: "output" })).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
-      additionalProperties: false,
       properties: { name: { type: "string" }, fullName: {} },
       required: ["name", "fullName"],
     });
   });
 
-  it("defaults to unionKeyword 'oneOf' for a discriminated union, honoring strict on each member", () => {
+  it("defaults to unionKeyword 'oneOf' for a discriminated union", () => {
     const schema = discriminatedUnion("kind", [
       { kind: "email", value: string() },
       { kind: "phone", value: string() },
     ]);
 
     expect(toStandardJsonSchema(schema)).toEqual({
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      oneOf: [
+        {
+          type: "object",
+          properties: { kind: { const: "email" }, value: { type: "string" } },
+          required: ["kind", "value"],
+        },
+        {
+          type: "object",
+          properties: { kind: { const: "phone" }, value: { type: "string" } },
+          required: ["kind", "value"],
+        },
+      ],
+    });
+  });
+
+  it("honors strict: true on each member of a discriminated union", () => {
+    const schema = discriminatedUnion("kind", [
+      { kind: "email", value: string() },
+      { kind: "phone", value: string() },
+    ]);
+
+    expect(toStandardJsonSchema(schema, { strict: true })).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       oneOf: [
         {
@@ -138,17 +162,17 @@ describe("toStandardJsonSchema", () => {
   });
 
   it("infers type from a literal's value under strict mode", () => {
-    expect(toStandardJsonSchema(literal("admin"))).toEqual({
+    expect(toStandardJsonSchema(literal("admin"), { strict: true })).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       const: "admin",
       type: "string",
     });
-    expect(toStandardJsonSchema(literal(null))).toEqual({
+    expect(toStandardJsonSchema(literal(null), { strict: true })).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       const: null,
       type: "null",
     });
-    expect(toStandardJsonSchema(literal("admin"), { strict: false })).toEqual({
+    expect(toStandardJsonSchema(literal("admin"))).toEqual({
       $schema: "https://json-schema.org/draft/2020-12/schema",
       const: "admin",
     });
