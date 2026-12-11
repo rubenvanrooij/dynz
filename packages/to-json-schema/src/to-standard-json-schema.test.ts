@@ -49,6 +49,12 @@ describe("toStandardJsonSchema", () => {
         tags: { type: "array", items: { type: "string" }, minItems: 0 },
       },
       required: ["email", "role", "tags"],
+      allOf: [
+        {
+          if: { properties: { role: { const: "admin" } }, required: ["role"] },
+          then: { required: ["promoCode"] },
+        },
+      ],
     };
 
     expect(toStandardJsonSchema(schema)).toEqual(expected);

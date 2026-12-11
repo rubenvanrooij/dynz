@@ -1,5 +1,6 @@
-import { type OptionsValue, type Schema, SchemaType } from "dynz";
-import { applyRules } from "./convert-rules";
+import { type OptionsValue, type Predicate, type Schema, SchemaType } from "dynz";
+import { convertPredicate, holdsByDefault, type PredicateScope } from "./convert-predicate";
+import { applyRule, applyRules } from "./convert-rules";
 import { reportIssue } from "./report-issue";
 import type { ConversionContext, JsonSchema, JsonSchemaTypeName } from "./types";
 
@@ -107,25 +108,208 @@ function constNode(value: string | number | boolean | null, strict: boolean): Js
 function convertObjectFields(
   fields: Record<string, Schema>,
   context: ConversionContext
-): { properties: Record<string, JsonSchema>; required: string[] } {
+): { properties: Record<string, JsonSchema>; required: string[]; conditions: JsonSchema[] } {
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];
+  const conditions: JsonSchema[] = [];
+  const scope: PredicateScope = { fields, objectPath: context.path };
+  const requiredHere = context.ancestorsRequired !== false;
+  const privateHere = context.underPrivate === true;
 
   for (const [key, fieldSchema] of Object.entries(fields)) {
     if (shouldOmitField(fieldSchema, context)) {
       continue;
     }
 
-    const propertySchema = convertSchema(fieldSchema, { ...context, path: `${context.path}.${key}` });
+    const fieldContext: ConversionContext = {
+      ...context,
+      path: `${context.path}.${key}`,
+      conditionsOnParent: true,
+      ancestorsRequired: requiredHere && (fieldSchema.required === undefined || fieldSchema.required === true),
+      underPrivate: privateHere || fieldSchema.private === true,
+    };
+    const propertySchema = convertSchema(fieldSchema, fieldContext);
     const mandatory = isMandatory(fieldSchema);
 
     properties[key] = context.strict && !mandatory ? withNullable(propertySchema) : propertySchema;
     if (mandatory || context.strict) {
       required.push(key);
     }
+
+    conditions.push(...convertFieldConditions(key, fieldSchema, { ...scope, requiredHere, privateHere }, fieldContext));
   }
 
-  return { properties, required };
+  return { properties, required, conditions };
+}
+
+/**
+ * The siblings of a field, and whether the object holding them and all its ancestors are
+ * required, so that dynz can require the field at all.
+ */
+type FieldScope = PredicateScope & { requiredHere: boolean; privateHere: boolean };
+
+function isPredicate(value: boolean | Predicate | undefined): value is Predicate {
+  return typeof value === "object";
+}
+
+/**
+ * The `required` / `included` predicates and `conditional` rules of an object field, as
+ * `if` / `then` / `else` schemas for the object that holds the field. Only predicates over
+ * sibling fields are converted; anything else is reported and left out.
+ */
+function convertFieldConditions(
+  key: string,
+  schema: Schema,
+  scope: FieldScope,
+  context: ConversionContext
+): JsonSchema[] {
+  const hasConditions =
+    isPredicate(schema.included) ||
+    isPredicate(schema.required) ||
+    (schema.rules ?? []).some((rule) => rule.type === "conditional");
+
+  if (!hasConditions) {
+    return [];
+  }
+
+  if (context.strict) {
+    // Strict mode lists every field in `required` and has no `if` / `then`.
+    reportIssue(
+      context,
+      `"required" / "included" predicates and "conditional" rules can't be expressed under strict mode and were left out of the JSON Schema.`
+    );
+    return [];
+  }
+
+  if (scope.privateHere) {
+    // dynz reads references inside a private value without unwrapping it, so they have no value there.
+    reportIssue(
+      context,
+      `"required" / "included" predicates and "conditional" rules inside a private value can't be converted to JSON Schema.`
+    );
+    return [];
+  }
+
+  const presence = convertPresenceCondition(key, schema, scope, context);
+  const rules = (schema.rules ?? []).flatMap((rule) =>
+    rule.type === "conditional" ? convertConditionalRule(key, schema, rule.cases, scope, context) : []
+  );
+
+  return [...(presence ? [presence] : []), ...rules];
+}
+
+/**
+ * The condition under which the field must be present (`required`) or absent (not `included`).
+ */
+function convertPresenceCondition(
+  key: string,
+  schema: Schema,
+  scope: FieldScope,
+  context: ConversionContext
+): JsonSchema | undefined {
+  const requiredWhenIncluded = convertRequiredCondition(key, schema, scope, context);
+
+  if (!isPredicate(schema.included)) {
+    return requiredWhenIncluded;
+  }
+
+  const included = convertPredicate(schema.included, scope);
+  if (!included.ok) {
+    reportIssue(context, `"included" predicate can't be converted to JSON Schema: ${included.reason}.`);
+    return undefined;
+  }
+
+  return {
+    if: holdsByDefault(included.schema),
+    ...(requiredWhenIncluded ? { then: requiredWhenIncluded } : {}),
+    else: { not: { required: [key] } },
+  };
+}
+
+/** The condition under which an included field must be present, if it isn't always or never. */
+function convertRequiredCondition(
+  key: string,
+  schema: Schema,
+  scope: FieldScope,
+  context: ConversionContext
+): JsonSchema | undefined {
+  // A default fills in a missing value, so `required` is met either way. Below an optional
+  // object or array, dynz never requires a field (its `required` check walks every ancestor),
+  // so requiring it here would reject payloads that validate() accepts.
+  if (("default" in schema && schema.default !== undefined) || !scope.requiredHere) {
+    return undefined;
+  }
+
+  if (!isPredicate(schema.required)) {
+    // Static: only an `included` predicate makes this conditional; see isMandatory.
+    return schema.required === false || !isPredicate(schema.included) ? undefined : { required: [key] };
+  }
+
+  const required = convertPredicate(schema.required, scope);
+  if (!required.ok) {
+    reportIssue(context, `"required" predicate can't be converted to JSON Schema: ${required.reason}.`);
+    return undefined;
+  }
+
+  return { if: holdsByDefault(required.schema), then: { required: [key] } };
+}
+
+/**
+ * A `conditional` rule applies the `then` rule of the first case whose predicate is `true`,
+ * so the cases nest as `if` / `then` / `else`. A case whose predicate can't be converted ends
+ * the chain there: the cases after it are left out, which accepts more than dynz, never less.
+ */
+function convertConditionalRule(
+  key: string,
+  schema: Schema,
+  cases: Extract<NonNullable<Schema["rules"]>[number], { type: "conditional" }>["cases"],
+  scope: PredicateScope,
+  context: ConversionContext
+): JsonSchema[] {
+  if (schema.private === true) {
+    reportIssue(context, `"conditional" rule on a private field can't be converted to JSON Schema.`);
+    return [];
+  }
+
+  const converted: { when: JsonSchema; then: JsonSchema }[] = [];
+  for (const [index, ruleCase] of cases.entries()) {
+    const when = convertPredicate(ruleCase.when, scope);
+    if (!when.ok) {
+      const skipped = cases.length - index;
+      reportIssue(
+        context,
+        `"conditional" rule case can't be converted to JSON Schema: ${when.reason}. ${skipped === 1 ? "It was" : `It and the ${skipped - 1} case(s) after it were`} left out.`
+      );
+      break;
+    }
+
+    const then: JsonSchema = {};
+    applyRule(then, ruleCase.then, schema.type, context);
+    converted.push({ when: when.schema.whenTrue, then });
+  }
+
+  const chain = converted.reduceRight<JsonSchema | undefined>(
+    (otherwise, { when, then }) => ({
+      if: when,
+      ...(Object.keys(then).length > 0 ? { then: { properties: { [key]: then } } } : {}),
+      ...(otherwise ? { else: otherwise } : {}),
+    }),
+    undefined
+  );
+
+  return chain && hasAssertion(chain) ? [chain] : [];
+}
+
+/** Whether an `if` chain constrains anything: one whose every branch is empty can be left out. */
+function hasAssertion(schema: JsonSchema): boolean {
+  return schema.then !== undefined || (schema.else !== undefined && hasAssertion(schema.else as JsonSchema));
+}
+
+/** Adds the field conditions of an object to its `allOf`. */
+function applyConditions(jsonSchema: JsonSchema, conditions: JsonSchema[]): void {
+  if (conditions.length > 0) {
+    jsonSchema.allOf = [...(jsonSchema.allOf ?? []), ...conditions];
+  }
 }
 
 function shouldOmitField(schema: Schema, context: ConversionContext): boolean {
@@ -317,14 +501,22 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     case SchemaType.ARRAY: {
       const jsonSchema: JsonSchema = {
         type: "array",
-        items: convertSchema(schema.schema, { ...context, path: `${context.path}.[]` }),
+        items: convertSchema(schema.schema, {
+          ...context,
+          path: `${context.path}.[]`,
+          conditionsOnParent: false,
+          ancestorsRequired:
+            context.ancestorsRequired !== false &&
+            (schema.schema.required === undefined || schema.schema.required === true),
+          underPrivate: context.underPrivate === true || schema.schema.private === true,
+        }),
       };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
     }
 
     case SchemaType.OBJECT: {
-      const { properties, required } = convertObjectFields(schema.fields, context);
+      const { properties, required, conditions } = convertObjectFields(schema.fields, context);
 
       const jsonSchema: JsonSchema = { type: "object", properties };
       if (required.length > 0) {
@@ -334,6 +526,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
         jsonSchema.additionalProperties = false;
       }
       applyRules(jsonSchema, schema.rules, schema.type, context);
+      applyConditions(jsonSchema, conditions);
       return jsonSchema;
     }
 
@@ -346,7 +539,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
           }
         }
 
-        const { properties, required } = convertObjectFields(memberFields, context);
+        const { properties, required, conditions } = convertObjectFields(memberFields, context);
         properties[schema.key] = constNode(member[schema.key] as string | number | boolean, context.strict);
         required.unshift(schema.key);
 
@@ -354,6 +547,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
         if (context.strict) {
           jsonSchema.additionalProperties = false;
         }
+        applyConditions(jsonSchema, conditions);
         return jsonSchema;
       });
 

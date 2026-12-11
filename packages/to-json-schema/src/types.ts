@@ -141,4 +141,17 @@ export interface ConversionContext {
   readonly mode: ConversionMode;
   readonly strict: boolean;
   readonly unionKeyword: UnionKeyword;
+  /**
+   * Whether the node is a field of an object. Its `required` / `included` predicates and
+   * `conditional` rules are then converted by that object, as `if` / `then` on the object.
+   */
+  readonly conditionsOnParent?: boolean;
+  /**
+   * Whether the node and all its ancestors are statically required. dynz only requires a field
+   * when every ancestor is required, so conditions only add `required` where this holds.
+   * `undefined` means `true`.
+   */
+  readonly ancestorsRequired?: boolean;
+  /** Whether the node or an ancestor is private. `undefined` means `false`. */
+  readonly underPrivate?: boolean;
 }
