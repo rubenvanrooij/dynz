@@ -9,6 +9,8 @@ import {
   isFirstDayOf,
   isLastDayOf,
   gte,
+  isIn,
+  isNotIn,
   lt,
   lte,
   neq,
@@ -251,6 +253,76 @@ describe("dates as RFC 3339 strings", () => {
         success: true,
         values: { when: new Date("2020-01-01T00:00:00Z") },
       });
+    });
+  });
+
+  describe("in / nin / includes / not_includes compare dates by instant", () => {
+    const D = (iso: string) => new Date(iso);
+    const flag = (predicate: Parameters<ReturnType<typeof boolean>["setIncluded"]>[0]) =>
+      boolean().optional().setIncluded(predicate);
+
+    const schema = object({
+      when: date(),
+      included: array(date()).includes(D("2024-06-15T00:00:00Z")),
+      excluded: array(date()).notIncludes(D("2024-06-16T00:00:00Z")),
+      in: flag(isIn(ref("when"), v([D("2024-06-14T00:00:00Z"), D("2024-06-15T00:00:00Z")]))),
+      nin: flag(isNotIn(ref("when"), v([D("2024-06-16T00:00:00Z")]))),
+    });
+
+    const flags = { in: true, nin: true };
+    const schemas = [
+      ["in-process", schema],
+      ["after a round-trip", roundTrip(schema)],
+    ] as const;
+    // Each midnight-UTC instant as a Date, as the string toISOString() gives, and as a string with a +02:00 offset.
+    const formats: [string, (iso: string) => Date | string][] = [
+      ["Date", D],
+      ["UTC string", (iso) => D(iso).toISOString()],
+      ["offset string", (iso) => iso.replace("T00:00:00Z", "T02:00:00+02:00")],
+    ];
+
+    describe.each(schemas)("%s", (_, subject) => {
+      it.each(formats)("matches dates given as a %s", async (_, format) => {
+        const list = ["2024-06-14T00:00:00Z", "2024-06-15T00:00:00Z"];
+        const input = { when: format("2024-06-15T00:00:00Z"), included: list.map(format), excluded: list.map(format) };
+
+        expect(await validate(subject, undefined, { ...input, ...flags })).toEqual({
+          success: true,
+          values: { ...flags, when: D("2024-06-15T00:00:00Z"), included: list.map(D), excluded: list.map(D) },
+        });
+      });
+
+      it.each(formats)("fails for other dates given as a %s", async (_, format) => {
+        const list = ["2024-06-14T00:00:00Z", "2024-06-16T00:00:00Z"];
+        const input = { when: format("2024-06-16T00:00:00Z"), included: list.map(format), excluded: list.map(format) };
+
+        expect(await validate(subject, undefined, { ...input, ...flags })).toEqual(
+          expect.objectContaining({
+            success: false,
+            errors: expect.arrayContaining([
+              expect.objectContaining({ path: "$.included", code: "includes" }),
+              expect.objectContaining({ path: "$.excluded", code: "not_includes" }),
+              expect.objectContaining({ path: "$.in", code: "included" }),
+              expect.objectContaining({ path: "$.nin", code: "included" }),
+            ]),
+          })
+        );
+      });
+    });
+
+    it("still compares other values by identity", async () => {
+      const identity = object({
+        in: flag(isIn(v(1), v(["1"]))),
+        nin: flag(isNotIn(v(1), v(["1"]))),
+      });
+
+      expect(await validate(identity, undefined, { nin: true })).toEqual({ success: true, values: { nin: true } });
+      expect(await validate(identity, undefined, { in: true, nin: true })).toEqual(
+        expect.objectContaining({
+          success: false,
+          errors: [expect.objectContaining({ path: "$.in", code: "included" })],
+        })
+      );
     });
   });
 });

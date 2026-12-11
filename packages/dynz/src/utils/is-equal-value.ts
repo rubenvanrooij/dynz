@@ -3,7 +3,7 @@ import { isDate } from "../validate/validate-type";
 import { coerce } from "./coerce";
 
 /**
- * Value equality used by `eq`/`neq` and the `equals`/`not_equals` rules:
+ * Value equality used by `eq`/`neq`, `in`/`nin` and the `equals`/`not_equals`/`includes`/`not_includes` rules:
  * when either side is a Date both sides are compared by instant (the other
  * side may be an ISO string, e.g. a static date after `serialize()`),
  * everything else is compared by identity.

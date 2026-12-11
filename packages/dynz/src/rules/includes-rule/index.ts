@@ -1,5 +1,6 @@
 import { type ParamaterValue, resolve } from "../../functions";
 import type { ErrorMessageFromRule, ExtractResolvedRules, RuleFn, Schema, ValueType } from "../../types";
+import { coerceDateItems, isEqualValue } from "../../utils";
 import { isArray, isString } from "../../validate/validate-type";
 
 export type IncludesRule<T extends ParamaterValue = ParamaterValue> = {
@@ -19,7 +20,7 @@ export type IncludesRuleErrorMessage = ErrorMessageFromRule<IncludesRule, ValueT
  * @category Rule
  * @param includes - The value that must be present (static value, reference, or transformer)
  * @param code - Optional custom error code for this validation
- * @returns An IncludesRule that validates string.includes(includes) or array.some(item => item === includes)
+ * @returns An IncludesRule that validates string.includes(includes) or array.some(item => isEqualValue(item, includes)); dates compare by instant
  *
  * @example
  * // String must contain the substring "hello"
@@ -43,7 +44,7 @@ export const includesRule: RuleFn<
   Schema,
   Extract<ExtractResolvedRules<Schema>, IncludesRule>,
   IncludesRuleErrorMessage
-> = ({ rule, value, path, context }) => {
+> = ({ rule, value, path, schema, context }) => {
   if (!isString(value) && !isArray(value)) {
     throw new Error("includesRule expects a string or array value");
   }
@@ -56,7 +57,7 @@ export const includesRule: RuleFn<
 
   const found = isString(value)
     ? isString(expected) && value.includes(expected)
-    : value.some((item) => item === expected);
+    : coerceDateItems(schema, value).some((item) => isEqualValue(item, expected));
 
   return found
     ? undefined
