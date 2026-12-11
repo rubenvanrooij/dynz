@@ -63,5 +63,5 @@ function getAge(birthDate: Date) {
 
 export function ageFunction(value: ValueType | undefined) {
   const date = toDate(value);
-  return date ? getAge(date) : NaN;
+  return date ? getAge(date) : undefined;
 }
