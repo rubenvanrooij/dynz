@@ -755,6 +755,8 @@ With `.setCoerce(true)`, input is converted before validation using only these c
 | `string`  | a boolean                                                                                                 | `"true"` / `"false"`                             |
 | `array`   | a string                                                                                                  | an array of its characters (Unicode code points) |
 
+When a conversion gives no value (an empty string on a `number` or `boolean`), the field's `default` applies if it has one, and otherwise `required` does.
+
 Not converted, for example: `"0x10"`, `"+1"` or `true` to a number, `"0"` or `"no"` to a boolean, and a `Set` to an array. Rule parameters and referenced values follow the same table, so `min: "5"` works like `min: 5`. Dates are not in this table: see [Dates as strings](#dates-as-strings).
 
 ### Trimming and blank strings
@@ -772,7 +774,11 @@ const schema = object({
 });
 ```
 
-To treat blank strings as absent on every string field, pass `blankAsAbsent: true` to `validate`. A field's own `.setBlankAsAbsent(false)` takes precedence. The option applies to the values being validated; a `ref()` to another field follows that field's own setting.
+A default goes through the same steps: with `.setTrim()` it is trimmed, and with `.setBlankAsAbsent()` a blank default (`""`, `" "`) counts as no value, so a required field still fails with `required`.
+
+On a field with `.setMutable(false)`, the old and new values are compared after these steps, so resubmitting `" abc "` for a stored `"abc"` on a trimmed field, or `""` for an absent value with `blankAsAbsent`, is not a change.
+
+To treat blank strings as absent on every string field, pass `blankAsAbsent: true` to `validate`. A field's own `.setBlankAsAbsent(false)` takes precedence. References (`ref()`) and conditions read values the same way during that call, so `eq(ref("name"), "")` is `false` for a blank `name`. Resource lookups (`resolvers`) do not use the option yet.
 
 ```ts
 await validate(schema, undefined, input, { blankAsAbsent: true });

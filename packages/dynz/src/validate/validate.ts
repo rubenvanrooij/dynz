@@ -14,7 +14,7 @@ import {
   type ValidationResult,
   type ValidationSuccesResult,
 } from "../types";
-import { coerceSchema, withDefault } from "../utils";
+import { type CoerceSchemaOptions, coerceSchema, normalizeValue, withDefault } from "../utils";
 import { isArray, isObject, validateType } from "./validate-type";
 
 export async function validate<T extends Schema>(
@@ -35,6 +35,7 @@ export async function validate<T extends Schema>(
     currentValues: currentValues,
     values: newValues,
     resources,
+    blankAsAbsent: options.blankAsAbsent,
   }) as Promise<ValidationResult<SchemaValues<T>>>;
 }
 
@@ -96,23 +97,18 @@ export async function _validate<T extends Schema>(
 
   // Empty (undefined/null) values fall back to the schema default, so defaults reach
   // `required`, type checks, rules, and output — not just other fields' references
-  // (see `withDefault`). Mutability check below still uses raw `values.current`/`new`
-  // to distinguish "resubmitted same value" from "value was masked".
-  // Coercion, trimming and `blankAsAbsent` can turn input into no value (`""` on a coerced number,
-  // a blank string), so the default is applied again afterwards.
-  const newValue = withDefault(
-    schema,
-    coerceSchema(schema, withDefault(schema, getValue(schema, path, values.new)), {
-      blankAsAbsent: context.validateOptions.blankAsAbsent,
-    })
-  );
+  // (see `normalizeValue`). The mutability check below compares `values.current`/`new`
+  // without defaults, to distinguish "resubmitted same value" from "value was masked".
+  const newValue = normalizeValue(schema, getValue(schema, path, values.new), {
+    blankAsAbsent: context.blankAsAbsent,
+  });
   const currentValue = withDefault(schema, getValue(schema, path, values.current));
 
   /**
    * if the schema is marked as not mutable; the value shuld still be the same
    */
   if (context.validateMutable && resolveProperty("mutable", path, true, context) === false) {
-    if (valueChanged(schema, path, values.current, values.new)) {
+    if (valueChanged(schema, path, values.current, values.new, { blankAsAbsent: context.blankAsAbsent })) {
       return {
         success: false,
         errors: [
@@ -447,8 +443,13 @@ function valueChanged<T>(
   schema: Schema,
   path: string,
   currentValue: T | PrivateValue<T>,
-  newValue: T | PrivateValue<T>
+  newValue: T | PrivateValue<T>,
+  options: CoerceSchemaOptions
 ): boolean {
+  // compare what the values normalize to, so resubmitting " abc " for "abc" on a trimmed field
+  // (or "" for no value with `blankAsAbsent`) is not a change
+  const normalize = (value: unknown) => JSON.stringify(coerceSchema(schema, value, options));
+
   if (schema.private) {
     if (!isPrivateValue(currentValue) || !isPrivateValue(newValue)) {
       throw new Error(
@@ -459,11 +460,11 @@ function valueChanged<T>(
     return (
       currentValue.state === "plain" &&
       newValue.state === "plain" &&
-      JSON.stringify(currentValue.value) !== JSON.stringify(newValue.value)
+      normalize(currentValue.value) !== normalize(newValue.value)
     );
   }
 
-  return JSON.stringify(currentValue) !== JSON.stringify(newValue);
+  return normalize(currentValue) !== normalize(newValue);
 }
 
 function getValue(schema: Schema, path: string, value: unknown): unknown {

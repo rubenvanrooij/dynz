@@ -65,3 +65,33 @@ describe("resolve", () => {
     });
   });
 });
+
+describe("ref() to normalized string and coerced values", () => {
+  const schema = object({
+    amount: { type: SchemaType.NUMBER, coerce: true, default: 7 },
+    nickname: string().optional().setBlankAsAbsent(),
+    name: string().optional(),
+    code: string().optional().setTrim(),
+  });
+  const values = { amount: "", nickname: "  ", name: "", code: " abc " };
+
+  it("resolves a coerced number given an empty string to its default", () => {
+    expect(getNested("$.amount", schema, values)?.value).toBe(7);
+    expect(resolve(ref("amount"), "$.name", { schema, values })).toBe(7);
+  });
+
+  it("resolves a blank blankAsAbsent field to undefined", () => {
+    expect(getNested("$.nickname", schema, values)?.value).toBeUndefined();
+    expect(resolve(ref("nickname"), "$.name", { schema, values })).toBeUndefined();
+  });
+
+  it("resolves a trimmed field to the trimmed value", () => {
+    expect(resolve(ref("code"), "$.name", { schema, values })).toBe("abc");
+  });
+
+  it("follows the context's blankAsAbsent for fields that don't set it", () => {
+    expect(resolve(ref("name"), "$.code", { schema, values })).toBe("");
+    expect(getNested("$.name", schema, values, { blankAsAbsent: true })?.value).toBeUndefined();
+    expect(resolve(ref("name"), "$.code", { schema, values, blankAsAbsent: true })).toBeUndefined();
+  });
+});

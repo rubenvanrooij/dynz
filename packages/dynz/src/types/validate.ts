@@ -163,9 +163,8 @@ export type ValidateOptions<TCustomRuleMap extends CustomRuleMap = CustomRuleMap
 
   /**
    * Treat an empty or whitespace-only string as no value on every string field, so `default` and
-   * `required` apply. A field's own `blankAsAbsent` takes precedence. Only applies to the value
-   * being validated; a `ref()` to another field follows that field's own `blankAsAbsent`.
-   * Defaults to `false`.
+   * `required` apply. A field's own `blankAsAbsent` takes precedence. References (`ref()`) and
+   * conditions read values the same way during this `validate` call. Defaults to `false`.
    */
   blankAsAbsent?: boolean | undefined;
 };
@@ -187,6 +186,8 @@ export type Context<T extends Schema = Schema> = {
   values: unknown;
   /** States of the looked-up resources; resource references resolve against these. */
   resources?: ResourceStates | undefined;
+  /** `ValidateOptions.blankAsAbsent`, so references read values the way the fields are validated. */
+  blankAsAbsent?: boolean | undefined;
 };
 
 export type ResolveContext<T extends Schema = Schema, A = unknown> = {
@@ -194,6 +195,8 @@ export type ResolveContext<T extends Schema = Schema, A = unknown> = {
   values: A;
   /** States of the looked-up resources; resource references resolve against these. */
   resources?: ResourceStates | undefined;
+  /** Treat blank strings as no value on string fields that don't set `blankAsAbsent` themselves. */
+  blankAsAbsent?: boolean | undefined;
 };
 
 export type ErrorMessageForRule<T extends BaseRule> = Omit<T, "type"> & BaseErrorMessage<T["type"]>;

@@ -22,7 +22,7 @@ export function unpackRef<T extends SchemaType = SchemaType>(
   // navigating through a discriminated union whose discriminator value does not
   // match any member (e.g. the field is empty or the current value is an excluded
   // member). Treat this as "not accessible" → behave as if not included.
-  const ret = getNested(absolutePath, context.schema, context.values);
+  const ret = getNested(absolutePath, context.schema, context.values, { blankAsAbsent: context.blankAsAbsent });
 
   if (ret === null) {
     return undefined;
@@ -53,7 +53,7 @@ export function unpackRef<T extends SchemaType = SchemaType>(
       }
     }
   } else {
-    const val = coerceSchema(schema, value);
+    const val = coerceSchema(schema, value, { blankAsAbsent: context.blankAsAbsent });
 
     if (validateType(schema, val, path, context)) {
       // TODO: fix with function overloading

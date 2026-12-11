@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, size } from "../functions";
+import { eq, size, v } from "../functions";
 import { isValueMasked, mask, plain } from "../private";
 import { ref } from "../reference";
 import { array, date, discriminatedUnion, expr, number, object, options, string } from "../schemas";
@@ -1289,5 +1289,82 @@ describe("validate with trim and blankAsAbsent", () => {
     const result = await validate(string().setPrivate(true).setTrim(), undefined, plain(" secret "));
 
     expect(result).toEqual({ success: true, values: "secret" });
+  });
+});
+
+describe("validate: trim and blankAsAbsent with mutable: false", () => {
+  it("accepts an untrimmed resubmit of the same value on a trimmed field", async () => {
+    const schema = object({ code: string().setTrim().setMutable(false) });
+
+    const result = await validate(schema, { code: "abc" }, { code: " abc " });
+
+    expect(result).toEqual({ success: true, values: { code: "abc" } });
+  });
+
+  it("still fails when the trimmed value differs", async () => {
+    const schema = object({ code: string().setTrim().setMutable(false) });
+
+    const result = await validate(schema, { code: "abc" }, { code: " abd " });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe(ErrorCode.IMMUTABLE);
+    }
+  });
+
+  it("accepts a blank string for an absent value with blankAsAbsent", async () => {
+    const schema = object({ note: string().optional().setBlankAsAbsent().setMutable(false) });
+
+    const result = await validate(schema, {}, { note: "" });
+
+    expect(result).toEqual({ success: true, values: { note: undefined } });
+  });
+
+  it("accepts a blank string for an absent value with ValidateOptions.blankAsAbsent", async () => {
+    const schema = object({ note: string().optional().setMutable(false) });
+
+    const result = await validate(schema, {}, { note: "  " }, { blankAsAbsent: true });
+
+    expect(result).toEqual({ success: true, values: { note: undefined } });
+  });
+});
+
+describe("validate: ValidateOptions.blankAsAbsent reaches references and conditions", () => {
+  const schema = object({
+    name: string().optional(),
+    reason: string().setRequired(eq(ref("name"), v(""))),
+  });
+
+  it("a condition on a blank sibling sees it as no value", async () => {
+    const result = await validate(schema, undefined, { name: "" }, { blankAsAbsent: true });
+
+    expect(result).toEqual({ success: true, values: { name: undefined, reason: undefined } });
+  });
+
+  it("without the option the condition sees the empty string", async () => {
+    const result = await validate(schema, undefined, { name: "" });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.map((error) => [error.path, error.code])).toEqual([["$.reason", ErrorCode.REQRUIED]]);
+    }
+  });
+});
+
+describe("validate: a blank default with blankAsAbsent", () => {
+  it.each([[""], ["  "]])("treats blank default %j as no value, so required fails", async (fallback) => {
+    const result = await validate(string().setBlankAsAbsent().setDefault(fallback), undefined, "");
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe(ErrorCode.REQRUIED);
+    }
+  });
+
+  it("trims a default on a trimmed field", async () => {
+    expect(await validate(string().setTrim().setDefault(" NL "), undefined, undefined)).toEqual({
+      success: true,
+      values: "NL",
+    });
   });
 });

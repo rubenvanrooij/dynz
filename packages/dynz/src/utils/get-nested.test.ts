@@ -495,3 +495,27 @@ describe("getNested", () => {
     });
   });
 });
+
+describe("getNested: normalized leaf values", () => {
+  const schema = {
+    type: SchemaType.OBJECT,
+    fields: {
+      amount: { type: SchemaType.NUMBER, coerce: true, default: 7 },
+      nickname: { type: SchemaType.STRING, blankAsAbsent: true, default: " " },
+      name: { type: SchemaType.STRING },
+    },
+  } as const;
+
+  it("returns the default for a coerced number given an empty string", () => {
+    expect(getNested("$.amount", schema, { amount: "" })?.value).toBe(7);
+  });
+
+  it("returns undefined for a blank blankAsAbsent field, even with a blank default", () => {
+    expect(getNested("$.nickname", schema, { nickname: "" })?.value).toBeUndefined();
+  });
+
+  it("applies the blankAsAbsent option to fields that don't set it", () => {
+    expect(getNested("$.name", schema, { name: " " })?.value).toBe(" ");
+    expect(getNested("$.name", schema, { name: " " }, { blankAsAbsent: true })?.value).toBeUndefined();
+  });
+});

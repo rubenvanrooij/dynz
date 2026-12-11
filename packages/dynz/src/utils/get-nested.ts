@@ -1,6 +1,6 @@
 import { type Schema, SchemaType } from "../types";
 import { isObject } from "../validate/validate-type";
-import { coerceSchema } from "./coerce";
+import { type CoerceSchemaOptions, normalizeValue } from "./coerce";
 import { discriminantSchema } from "./discriminant-schema";
 import { withDefault } from "./with-default";
 
@@ -16,7 +16,8 @@ import { withDefault } from "./with-default";
 export function getNested<T extends Schema>(
   path: string,
   schema: T,
-  value: unknown
+  value: unknown,
+  options: CoerceSchemaOptions = {}
 ): { schema: Schema; value: unknown } | null {
   const result = path
     .split(/[.[\]]/)
@@ -130,7 +131,6 @@ export function getNested<T extends Schema>(
     ? null
     : {
         schema: result.schema,
-        // coercion or `blankAsAbsent` can turn the value into no value, so the default applies again
-        value: withDefault(result.schema, coerceSchema(result.schema, result.value)),
+        value: normalizeValue(result.schema, result.value, options),
       };
 }

@@ -2,6 +2,7 @@ import { type Schema, SchemaType } from "../types";
 import { isBoolean, isNumber, isString } from "../validate/validate-type";
 import { parseDateTime } from "./parse-date-time";
 import { isBlank, trimAsciiWhitespace } from "./trim";
+import { withDefault } from "./with-default";
 
 export type CoerceSchemaOptions = {
   /**
@@ -37,6 +38,24 @@ export function coerceSchema<T extends Schema>(schema: T, value: unknown, option
   const blankAsAbsent = schema.blankAsAbsent ?? options.blankAsAbsent ?? false;
 
   return blankAsAbsent && isBlank(trimmed) ? undefined : trimmed;
+}
+
+/**
+ * The value a field holds once its input is normalized: the schema `default` for a missing value,
+ * then {@link coerceSchema}. When that leaves no value (`""` on a coerced number, a blank string
+ * with `blankAsAbsent`), the default is applied again and normalized the same way, so a blank
+ * default counts as no value too.
+ */
+export function normalizeValue<T extends Schema>(
+  schema: T,
+  value: unknown,
+  options: CoerceSchemaOptions = {}
+): unknown {
+  const normalized = coerceSchema(schema, withDefault(schema, value), options);
+
+  return normalized === undefined || normalized === null
+    ? coerceSchema(schema, withDefault(schema, normalized), options)
+    : normalized;
 }
 
 /**
