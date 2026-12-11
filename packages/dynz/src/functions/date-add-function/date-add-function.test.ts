@@ -89,4 +89,11 @@ describe("dateAddFunction", () => {
   it("returns a plain Date", () => {
     expect(Object.getPrototypeOf(dateAddFunction(d("2026-03-15T10:00:00Z"), 1, "day"))).toBe(Date.prototype);
   });
+
+  it("converts an amount the way coerce: true does", () => {
+    expect(dateAddFunction(d("2026-03-15T10:00:00Z"), " 2 ", "day")).toEqual(d("2026-03-17T10:00:00Z"));
+    expect(dateAddFunction(d("2026-03-15T10:00:00Z"), "", "day")).toBeUndefined();
+    expect(dateAddFunction(d("2026-03-15T10:00:00Z"), "0x10", "day")).toBeUndefined();
+    expect(dateAddFunction(d("2026-03-15T10:00:00Z"), true, "day")).toBeUndefined();
+  });
 });

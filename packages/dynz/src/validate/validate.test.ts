@@ -1129,3 +1129,72 @@ describe("validate", () => {
     });
   });
 });
+
+describe("validate with coerce: true", () => {
+  const coercedNumber = { type: SchemaType.NUMBER, coerce: true } as const;
+  const coercedBoolean = { type: SchemaType.BOOLEAN, coerce: true } as const;
+
+  it.each([[""], ["   "]])("fails a required number with a required error for %j", async (value) => {
+    const result = await validate(coercedNumber, undefined, value);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]?.code).toBe(ErrorCode.REQRUIED);
+    }
+  });
+
+  it("accepts an empty string for an optional number as no value", async () => {
+    const result = await validate({ ...coercedNumber, required: false }, undefined, "");
+
+    expect(result).toEqual({ success: true, values: undefined });
+  });
+
+  it("accepts a trimmed JSON number string", async () => {
+    const result = await validate(coercedNumber, undefined, " -1.5 ");
+
+    expect(result).toEqual({ success: true, values: -1.5 });
+  });
+
+  it.each([["0x10"], [true], [[5]], [[]], ["0b11"]])("fails the type check on a number for %j", async (value) => {
+    const result = await validate(coercedNumber, undefined, value);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe(ErrorCode.TYPE);
+    }
+  });
+
+  it.each([["0"], ["no"], ["FALSE"]])("fails the type check on a boolean for %j", async (value) => {
+    const result = await validate(coercedBoolean, undefined, value);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe(ErrorCode.TYPE);
+    }
+  });
+
+  it("fails a required boolean with a required error for an empty string", async () => {
+    const result = await validate(coercedBoolean, undefined, "");
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe(ErrorCode.REQRUIED);
+    }
+  });
+
+  it("still converts a string rule parameter: min '5' behaves like 5", async () => {
+    const schema = {
+      type: SchemaType.NUMBER,
+      rules: [{ type: "min", min: { type: "st", value: "5" } }],
+    } as unknown as ReturnType<typeof number>;
+
+    expect(await validate(schema, undefined, 5)).toEqual({ success: true, values: 5 });
+
+    const result = await validate(schema, undefined, 4);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe("min");
+    }
+  });
+});
