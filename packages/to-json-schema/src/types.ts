@@ -9,9 +9,13 @@ export type JsonSchemaTypeName = "string" | "number" | "integer" | "boolean" | "
  * Keywords are typed the way JSON Schema and OpenAPI 3.1 define them, so the
  * result can be passed to libraries that take an OpenAPI 3.1 `SchemaObject`
  * (`openapi3-ts`, `@hono/zod-openapi`) or a 2020-12 schema
- * (`json-schema-typed`) without a cast. Keys that are not listed (such as
- * extra `meta` entries, which are copied onto the schema as-is) fall under
- * the index signature.
+ * (`json-schema-typed`) without a cast. Keywords that are not listed fall
+ * under the index signature.
+ *
+ * Extra `meta` entries are copied onto the schema as-is and are not checked.
+ * A `meta` entry named after a listed keyword (for example `examples`) must
+ * hold a value of that keyword's type, or the generated schema won't match
+ * this type.
  */
 export interface JsonSchema {
   $schema?: string;
