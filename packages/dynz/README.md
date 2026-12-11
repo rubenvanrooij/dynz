@@ -254,6 +254,31 @@ A `date()` field accepts these strings without `coerce` and gives you a `Date` i
 
 Builders store a `Date` in its string form (`v(new Date(...))`, `.min(new Date(...))`, `.setDefault(new Date(...))`), so a schema behaves the same before and after `serialize()`. Rules, functions and the comparison predicates (`gt`, `gte`, `lt`, `lte`, `eq`) read the strings back as dates.
 
+#### Calendar dates
+
+A birthdate or a due day has no time or zone. Keep it as a `string()` holding `yyyy-MM-dd`, the form `<input type="date">` uses, and add `.isoDate()`. It fails with code `iso_date` unless the value is a day that exists: `"2024-02-29"` passes, `"2023-02-29"`, `"2023-02-31"` and `"2023-01-01T00:00:00Z"` fail. In JSON Schema it becomes `format: "date"`.
+
+The date functions read the string as midnight UTC, so range checks use `.satisfies()` with your own code:
+
+```typescript
+const bookingSchema = d.object({
+  birthdate: d
+    .string()
+    .isoDate()
+    .satisfies(d.gte(d.age(d.ref("birthdate")), 18), "too_young"),
+  start: d.string().isoDate(),
+  end: d
+    .string()
+    .isoDate()
+    .satisfies(
+      d.lte(d.ref("end"), d.dateAdd(d.ref("start"), 30, "day")),
+      "too_far",
+    ),
+});
+```
+
+Without `.isoDate()`, a value such as `"2023-02-31"` gives the date functions no value, so `.satisfies()` passes. The pattern is exported as `ISO_DATE_PATTERN` for use with `.pattern()`; it checks the shape only.
+
 ### Mutability Controls
 
 Control when fields can be modified based on conditions:
@@ -674,6 +699,7 @@ String schemas:
 - `.oneOf(values, code?)` - Must be one of specified values
 - `.notOneOf(values, code?)` - Must not be one of specified values
 - `.isNumeric(code?)` - Numeric string validation
+- `.isoDate(code?)` - Calendar date `yyyy-MM-dd` that exists, without a time. See [Calendar dates](#calendar-dates).
 
 Number schemas:
 
