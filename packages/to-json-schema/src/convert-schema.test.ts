@@ -248,6 +248,54 @@ describe("convertSchema", () => {
     });
   });
 
+  describe("private field default and meta", () => {
+    const masked = {
+      type: "object",
+      properties: { state: { const: "masked" }, value: { type: "string" } },
+      required: ["state", "value"],
+    };
+
+    it("puts the default on the wrapper in its plain wire form, not on the inner value", () => {
+      expect(convertSchema(string().setPrivate(true).setDefault("x"), ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        default: { state: "plain", value: "x" },
+      });
+    });
+
+    it("serializes a Date default to an ISO string inside the wrapper default", () => {
+      const defaultDate = new Date("2024-01-01T00:00:00.000Z");
+      const result = convertSchema(date().setPrivate(true).setDefault(defaultDate), ctx);
+      expect(result.default).toEqual({ state: "plain", value: "2024-01-01T00:00:00.000Z" });
+      expect(JSON.stringify(result.oneOf)).not.toContain('"default"');
+    });
+
+    it("puts meta on the wrapper, not on the inner value", () => {
+      const schema = string().setPrivate(true).setMeta({ id: "secret", title: "Secret", description: "A secret" });
+      expect(convertSchema(schema, ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        $id: "secret",
+        title: "Secret",
+        description: "A secret",
+      });
+    });
+
+    it("keeps the default on the wrapper under strict with the anyOf keyword", () => {
+      const result = convertSchema(string().setPrivate(true).setDefault("x"), {
+        ...ctx,
+        strict: true,
+        unionKeyword: "anyOf",
+      });
+      expect(result.default).toEqual({ state: "plain", value: "x" });
+      expect(JSON.stringify(result.anyOf)).not.toContain('"default"');
+    });
+  });
+
   it("carries over a static default value", () => {
     expect(convertSchema(string().setDefault("hi"), ctx)).toEqual({ type: "string", default: "hi" });
   });

@@ -167,12 +167,18 @@ function applyPrivacyWrapper(schema: Schema, innerSchema: JsonSchema, context: C
   return { [context.unionKeyword]: [plain, masked] };
 }
 
+/**
+ * Sets the field's static default on the node that represents the field. A
+ * private field's node is the plain/masked wrapper, so its default is given in
+ * the wrapper's wire form: `{ state: "plain", value }`.
+ */
 function applyDefault(schema: Schema, jsonSchema: JsonSchema): void {
   if (schema.default === undefined) {
     return;
   }
 
-  jsonSchema.default = schema.default instanceof Date ? schema.default.toISOString() : schema.default;
+  const value = schema.default instanceof Date ? schema.default.toISOString() : schema.default;
+  jsonSchema.default = schema.private === true ? { state: "plain", value } : value;
 }
 
 function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
@@ -203,10 +209,12 @@ function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
  * `context.errorMode`.
  */
 export function convertSchema(schema: Schema, context: ConversionContext): JsonSchema {
-  const jsonSchema = convertSchemaKind(schema, context);
+  // Default and meta describe the field, so they go on the outermost node: for a
+  // private field that is the privacy wrapper, not the value schema inside it.
+  const jsonSchema = applyPrivacyWrapper(schema, convertSchemaKind(schema, context), context);
   applyDefault(schema, jsonSchema);
   applyMeta(schema, jsonSchema);
-  return applyPrivacyWrapper(schema, jsonSchema, context);
+  return jsonSchema;
 }
 
 function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSchema {
