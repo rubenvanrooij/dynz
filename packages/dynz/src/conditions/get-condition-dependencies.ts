@@ -63,6 +63,8 @@ export function getConditionDependencies(input: Predicate | Transformer, path: s
       ];
     case "pluck":
       return getParamaterDependencies(input.array, path, schema);
+    case "now":
+      return [];
     case "sum":
     case "sub":
     case "multiply":

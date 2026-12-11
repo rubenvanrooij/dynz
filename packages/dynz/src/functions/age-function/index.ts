@@ -17,7 +17,8 @@ export type AgeFunction<TValue extends ParamaterValue = never> = {
  *
  * Transformers compute values that can be used as inputs to rules or predicates.
  * The age transformer calculates how many complete years have passed since
- * the given date (typically a birth date).
+ * the given date (typically a birth date), up to `validate`'s `now` option (the current time
+ * by default). Years are counted on the UTC calendar, so the result is the same wherever it runs.
  *
  * @category Transformer
  * @param value - The date value to calculate age from (reference or static date)
@@ -51,17 +52,24 @@ export function age<const T extends ParamaterValue<Date> | Date>(value: T): AgeF
   };
 }
 
-function getAge(birthDate: Date) {
-  var today = new Date();
-  var age = today.getFullYear() - birthDate.getFullYear();
-  var m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
+/**
+ * Whole years from `birthDate` to `now`, counted on the UTC calendar like the other date
+ * functions, so the answer doesn't depend on the time zone of the machine it runs on. A year
+ * counts from the same month and day: someone born on 29 February turns a year older on 1 March
+ * in a non-leap year.
+ */
+function getAge(birthDate: Date, now: Date): number {
+  const years = now.getUTCFullYear() - birthDate.getUTCFullYear();
+  const months = now.getUTCMonth() - birthDate.getUTCMonth();
+  const beforeBirthday = months < 0 || (months === 0 && now.getUTCDate() < birthDate.getUTCDate());
+  return beforeBirthday ? years - 1 : years;
 }
 
-export function ageFunction(value: ValueType | undefined) {
+/**
+ * @param value - The birth date
+ * @param now - The moment to count to; `validate` passes its `now` option. Defaults to the clock.
+ */
+export function ageFunction(value: ValueType | undefined, now: Date = new Date()) {
   const date = toDate(value);
-  return date ? getAge(date) : undefined;
+  return date ? getAge(date, now) : undefined;
 }
