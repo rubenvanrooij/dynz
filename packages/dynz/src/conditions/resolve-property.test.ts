@@ -134,32 +134,19 @@ describe("resolveProperty", () => {
     };
 
     it("is evaluated with path $, so ref() reads a field of the root", () => {
-      const schema = object(fields).setRequired(eq(ref("flag"), v(true)));
+      const schema = object(fields).setMutable(eq(ref("flag"), v(true)));
       const context: ResolveContext = { schema, values: { flag: true, a: { flag: false, b: "x" } } };
 
-      expect(resolveProperty("required", "$.a.b", true, context)).toBe(true);
-      expect(resolveProperty("required", "$.a", true, context)).toBe(true);
-      expect(resolveProperty("required", "$", true, context)).toBe(true);
+      expect(resolveProperty("mutable", "$.a.b", true, context)).toBe(true);
+      expect(resolveProperty("mutable", "$.a", true, context)).toBe(true);
+      expect(resolveProperty("mutable", "$", true, context)).toBe(true);
     });
 
     it("applies its result to every field, also when a nested field of the same name differs", () => {
-      const schema = object(fields).setRequired(eq(ref("flag"), v(true)));
+      const schema = object(fields).setMutable(eq(ref("flag"), v(true)));
       const context: ResolveContext = { schema, values: { flag: false, a: { flag: true, b: "x" } } };
 
-      expect(resolveProperty("required", "$.a.b", true, context)).toBe(false);
-    });
-
-    it("requires a nested field when the root is required", async () => {
-      const schema = object({
-        flag: boolean().optional(),
-        a: object({ flag: boolean().optional(), b: string() }),
-      }).setRequired(eq(ref("flag"), v(true)));
-
-      const result = await validate(schema, undefined, { flag: true, a: { flag: false } });
-
-      expect(result.success === false && result.errors.map((error) => [error.path, error.code])).toEqual([
-        ["$.a.b", "required"],
-      ]);
+      expect(resolveProperty("mutable", "$.a.b", true, context)).toBe(false);
     });
 
     it("lets a nested field change when the root is mutable", async () => {
@@ -172,6 +159,41 @@ describe("resolveProperty", () => {
       );
 
       expect(result.success).toBe(true);
+    });
+  });
+
+  describe("required is not inherited", () => {
+    const schema = object({
+      p: object({ name: string(), nick: string().optional() }).optional(),
+    });
+
+    it("requires a field of an optional object when the object is present", () => {
+      const context: ResolveContext = { schema, values: { p: {} } };
+
+      expect(resolveProperty("required", "$.p", true, context)).toBe(false);
+      expect(resolveProperty("required", "$.p.name", true, context)).toBe(true);
+      expect(resolveProperty("required", "$.p.nick", true, context)).toBe(false);
+    });
+
+    it("evaluates only the field's own required predicate", () => {
+      const withPredicate = object({
+        mode: string().optional(),
+        p: object({ name: string() }).setRequired(eq(ref("mode"), v("strict"))),
+      });
+      const context: ResolveContext = { schema: withPredicate, values: { mode: "loose", p: {} } };
+
+      expect(resolveProperty("required", "$.p", true, context)).toBe(false);
+      expect(resolveProperty("required", "$.p.name", true, context)).toBe(true);
+    });
+
+    it("still inherits included and mutable", () => {
+      const fixed = object({
+        p: object({ name: string() }).setIncluded(false).setMutable(false),
+      });
+      const context: ResolveContext = { schema: fixed, values: {} };
+
+      expect(resolveProperty("included", "$.p.name", true, context)).toBe(false);
+      expect(resolveProperty("mutable", "$.p.name", true, context)).toBe(false);
     });
   });
 });
