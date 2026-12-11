@@ -28,6 +28,8 @@ export function toStandardJsonSchema<T extends Schema>(schema: T, config: Conver
     mode: config.mode ?? "input",
     strict: config.strict ?? false,
     unionKeyword: config.unionKeyword ?? "oneOf",
+    ancestorsRequired: schema.required === undefined || schema.required === true,
+    underPrivate: schema.private === true,
   });
   return { $schema: "https://json-schema.org/draft/2020-12/schema", ...jsonSchema };
 }

@@ -388,6 +388,15 @@ describe("placement", () => {
     await expectAgreement(schema, [{ items: [{ kind: "named" }] }, { items: [{ kind: "plain" }] }, { count: 2 }]);
   });
 
+  it("doesn't require a field of a root object that is itself optional", async () => {
+    const schema = {
+      ...object({ a: string().optional(), x: string().setRequired(eq(ref("a"), v("y"))) }),
+      required: false,
+    };
+
+    expect(toStandardJsonSchema(schema).allOf).toBeUndefined();
+  });
+
   it("puts conditions on objects inside an array", async () => {
     const schema = object({
       items: array(
@@ -495,6 +504,18 @@ describe("conditions that are reported and left out", () => {
         then: { properties: { x: { minLength: 2 } } },
       },
     ]);
+  });
+
+  it("reports conditions inside a private object, where dynz reads references as empty", () => {
+    const schema = object({
+      o: object({
+        inner: object({ a: string().optional(), x: string().setRequired(eq(ref("a"), v("y"))) }),
+      }).setPrivate(true),
+    });
+
+    expect(() => toStandardJsonSchema(schema, { errorMode: "throw" })).toThrow(
+      `$.o.inner.x: "required" / "included" predicates and "conditional" rules inside a private value can't be converted to JSON Schema.`
+    );
   });
 
   it("reports a conditional rule outside an object", () => {

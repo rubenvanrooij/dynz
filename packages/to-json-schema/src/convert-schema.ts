@@ -114,6 +114,7 @@ function convertObjectFields(
   const conditions: JsonSchema[] = [];
   const scope: PredicateScope = { fields, objectPath: context.path };
   const requiredHere = context.ancestorsRequired !== false;
+  const privateHere = context.underPrivate === true;
 
   for (const [key, fieldSchema] of Object.entries(fields)) {
     if (shouldOmitField(fieldSchema, context)) {
@@ -125,6 +126,7 @@ function convertObjectFields(
       path: `${context.path}.${key}`,
       conditionsOnParent: true,
       ancestorsRequired: requiredHere && (fieldSchema.required === undefined || fieldSchema.required === true),
+      underPrivate: privateHere || fieldSchema.private === true,
     };
     const propertySchema = convertSchema(fieldSchema, fieldContext);
     const mandatory = isMandatory(fieldSchema);
@@ -134,7 +136,7 @@ function convertObjectFields(
       required.push(key);
     }
 
-    conditions.push(...convertFieldConditions(key, fieldSchema, { ...scope, requiredHere }, fieldContext));
+    conditions.push(...convertFieldConditions(key, fieldSchema, { ...scope, requiredHere, privateHere }, fieldContext));
   }
 
   return { properties, required, conditions };
@@ -144,7 +146,7 @@ function convertObjectFields(
  * The siblings of a field, and whether the object holding them and all its ancestors are
  * required, so that dynz can require the field at all.
  */
-type FieldScope = PredicateScope & { requiredHere: boolean };
+type FieldScope = PredicateScope & { requiredHere: boolean; privateHere: boolean };
 
 function isPredicate(value: boolean | Predicate | undefined): value is Predicate {
   return typeof value === "object";
@@ -175,6 +177,15 @@ function convertFieldConditions(
     reportIssue(
       context,
       `"required" / "included" predicates and "conditional" rules can't be expressed under strict mode and were left out of the JSON Schema.`
+    );
+    return [];
+  }
+
+  if (scope.privateHere) {
+    // dynz reads references inside a private value without unwrapping it, so they have no value there.
+    reportIssue(
+      context,
+      `"required" / "included" predicates and "conditional" rules inside a private value can't be converted to JSON Schema.`
     );
     return [];
   }
@@ -497,6 +508,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
           ancestorsRequired:
             context.ancestorsRequired !== false &&
             (schema.schema.required === undefined || schema.schema.required === true),
+          underPrivate: context.underPrivate === true || schema.schema.private === true,
         }),
       };
       applyRules(jsonSchema, schema.rules, schema.type, context);

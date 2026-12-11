@@ -152,4 +152,6 @@ export interface ConversionContext {
    * `undefined` means `true`.
    */
   readonly ancestorsRequired?: boolean;
+  /** Whether the node or an ancestor is private. `undefined` means `false`. */
+  readonly underPrivate?: boolean;
 }
