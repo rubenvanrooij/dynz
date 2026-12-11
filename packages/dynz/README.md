@@ -774,6 +774,8 @@ With `.setCoerce(true)`, input is converted before validation using only these c
 
 Not converted, for example: `"0x10"`, `"+1"` or `true` to a number, `"0"` or `"no"` to a boolean, and a `Set` to an array. Rule parameters and referenced values follow the same table, so `min: "5"` works like `min: 5`. Dates are not in this table: see [Dates as strings](#dates-as-strings).
 
+Math functions (`sum`, `sub`, `multiply`, `divide`, `ceil`, `floor`, `size`, `sin`, `cos`, `tan`, `atan`) read their arguments with the `number` rows of this table. An argument that isn't a number, such as `[1.5]`, `true` or `""`, gives the function no value, as a missing reference does: a rule that uses the result passes, and `eq` with it is `false`. `min` and `max` skip such arguments.
+
 ### Conditional Rules
 
 - `.when(predicate, callback)` - Apply rules conditionally
