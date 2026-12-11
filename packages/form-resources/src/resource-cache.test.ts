@@ -1,4 +1,18 @@
-import { array, boolean, eq, object, type ResourceResolver, ref, resource, resourceRef, string, validate } from "dynz";
+import {
+  age,
+  array,
+  boolean,
+  eq,
+  lt,
+  object,
+  type ResourceResolver,
+  ref,
+  resource,
+  resourceRef,
+  string,
+  v,
+  validate,
+} from "dynz";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createResourceCache } from "./resource-cache";
 
@@ -332,5 +346,51 @@ describe("createResourceCache", () => {
 
       expect(await result).toMatchObject({ success: false });
     });
+  });
+});
+
+describe("createResourceCache with now", () => {
+  // enabled while the person is under 18: 17 on the pinned day, 18 or more on the clock
+  const minor = object({
+    birthDate: string(),
+    guardianId: string(),
+  }).setResources({
+    guardian: resource({
+      key: ref("guardianId"),
+      enabled: lt(age(ref("birthDate")), v(18)),
+      outcomes: ["found"],
+    }),
+  });
+  const values = { birthDate: "2007-12-11", guardianId: "G-1" };
+  const pinned = new Date("2025-12-10T12:00:00Z");
+
+  it("evaluates enabled at the given now", () => {
+    const lookup = controlled();
+    const cache = createResourceCache(minor, { guardian: lookup.resolver }, { now: pinned });
+
+    cache.update(values);
+
+    expect(Object.keys(cache.current().instances)).toEqual(["$.guardian"]);
+  });
+
+  it("reads a now getter on every update", () => {
+    const lookup = controlled();
+    let now: Date | undefined = pinned;
+    const cache = createResourceCache(minor, { guardian: lookup.resolver }, { now: () => now });
+
+    cache.update(values);
+    expect(Object.keys(cache.current().instances)).toEqual(["$.guardian"]);
+
+    now = new Date("2025-12-11T12:00:00Z");
+    cache.update({ ...values });
+    expect(Object.keys(cache.current().instances)).toEqual([]);
+  });
+
+  it("reads the clock without now", () => {
+    const cache = createResourceCache(minor, { guardian: controlled().resolver });
+
+    cache.update(values);
+
+    expect(Object.keys(cache.current().instances)).toEqual([]);
   });
 });

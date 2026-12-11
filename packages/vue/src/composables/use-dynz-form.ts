@@ -27,7 +27,11 @@ export type UseDynzFormOptions<TSchema extends ObjectSchema<never>> = {
    */
   currentValues?: SchemaValues<TSchema> | undefined;
 
-  /** Forwarded to dynz' `validate` (custom rules, stripping excluded values, …). */
+  /**
+   * Forwarded to dynz' `validate` (custom rules, stripping excluded values, …). Its `now` is
+   * also the current time for `now()` and `age()` in the form's own conditions, options and
+   * resource lookups, so they agree with the validation. Without it, those read the clock.
+   */
   schemaOptions?: Omit<ValidateOptions, "resolvers"> | undefined;
 
   /**
@@ -142,7 +146,7 @@ export function useDynzForm<TSchema extends ObjectSchema<never>>(
   // whole expression as self-referential; it is never *invoked* until validation
   // runs, well after `form` is assigned.
   let form: FormContext<DynzFormValues<TSchema>, SchemaValues<TSchema>>;
-  const cache = createResourceCache(schema, options.resolvers ?? {});
+  const cache = createResourceCache(schema, options.resolvers ?? {}, { now: schemaOptions?.now });
   const resources = shallowRef(cache.current());
 
   // `dynzTypedSchema` is typed against dynz's own (readonly) `SchemaValues`, and
@@ -194,6 +198,7 @@ export function useDynzForm<TSchema extends ObjectSchema<never>>(
     isSubmitted: () => form.submitCount.value > 0,
     getResources: () => states.value,
     getResourceInstances: () => resources.value.instances,
+    now: schemaOptions?.now,
   };
 
   if (provideContext && getCurrentInstance() !== null) {

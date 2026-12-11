@@ -11,8 +11,9 @@ export type NowFunction = {
  * It is the instant, not the start of the day. Use `startOf(now(), "day")` for today at
  * 00:00 UTC.
  *
- * Outside `validate` (for example in a form's `included` or `required` conditions), `now()`
- * reads the clock each time it is resolved.
+ * Outside `validate`, `now()` is the `now` given to the helper that resolves it (`isIncluded`,
+ * `getOptions`, `getIncludedPaths`, …), or the clock each time it is resolved. A form built
+ * with `useDynzForm` passes its `schemaOptions.now`, so its conditions agree with its validation.
  *
  * @category Transformer
  * @returns A Transformer that evaluates to a date

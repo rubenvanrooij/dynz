@@ -4,7 +4,7 @@ import { useResourceStates } from "./resources-context";
 import { useDynzFormContext } from "./use-dynz-form-context";
 
 export function usePredicate(predicate: Predicate) {
-  const { control, getValues, schema } = useDynzFormContext();
+  const { control, getValues, schema, now } = useDynzFormContext();
   const resourceStates = useResourceStates();
   const dependencies = getConditionDependencies(predicate, "$", schema);
 
@@ -14,5 +14,5 @@ export function usePredicate(predicate: Predicate) {
     control,
   });
 
-  return resolvePredicate(predicate, "$", { schema, values: getValues(), resources: resourceStates });
+  return resolvePredicate(predicate, "$", { schema, values: getValues(), resources: resourceStates, now });
 }

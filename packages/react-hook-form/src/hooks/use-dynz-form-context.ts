@@ -13,7 +13,7 @@ export type DynzFormResources = {
 export function useDynzFormContext<T extends ObjectSchema<never>, TFieldValues extends FieldValues>() {
   const context = useFormContext<
     TFieldValues,
-    { schema: T; dependencies: RulesDependencyMap; name?: string | undefined },
+    { schema: T; dependencies: RulesDependencyMap; name?: string | undefined; now?: Date | undefined },
     SchemaValues<T>
   >();
 
@@ -40,6 +40,8 @@ export function useDynzFormContext<T extends ObjectSchema<never>, TFieldValues e
     resources,
     schema: schema,
     name: context.control._options.context?.name,
+    /** The current time for `now()` and `age()`: `schemaOptions.now`, or the clock when not set. */
+    now: context.control._options.context?.now,
     getDependencies: getDependencies,
   };
 }

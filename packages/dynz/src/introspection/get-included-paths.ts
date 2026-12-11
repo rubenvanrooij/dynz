@@ -32,13 +32,22 @@ export type IncludedPath = {
  * //   { path: "$.address.street", type: "string", required: true, mutable: true },
  * // ]
  * ```
+ *
+ * @param now - The current time for `now()` and `age()` in the conditions; the clock when not
+ *   given. Pass the `now` given to `validate` so both see the same moment.
  */
-export function getIncludedPaths<T extends Schema>(schema: T, values: unknown): IncludedPath[] {
-  return _getIncludedPaths(schema, "$", schema, values);
+export function getIncludedPaths<T extends Schema>(schema: T, values: unknown, now?: Date): IncludedPath[] {
+  return _getIncludedPaths(schema, "$", schema, values, now);
 }
 
-function _getIncludedPaths(schema: Schema, path: string, rootSchema: Schema, values: unknown): IncludedPath[] {
-  if (path !== "$" && !isIncluded(rootSchema, path, values)) {
+function _getIncludedPaths(
+  schema: Schema,
+  path: string,
+  rootSchema: Schema,
+  values: unknown,
+  now: Date | undefined
+): IncludedPath[] {
+  if (path !== "$" && !isIncluded(rootSchema, path, values, undefined, now)) {
     return [];
   }
 
@@ -49,15 +58,15 @@ function _getIncludedPaths(schema: Schema, path: string, rootSchema: Schema, val
           {
             path,
             type: schema.type,
-            required: isRequired(rootSchema, path, values),
-            mutable: isMutable(rootSchema, path, values),
+            required: isRequired(rootSchema, path, values, undefined, now),
+            mutable: isMutable(rootSchema, path, values, undefined, now),
           },
         ];
 
   if (schema.type === SchemaType.OBJECT) {
     return paths.concat(
       Object.entries(schema.fields).flatMap(([key, fieldSchema]) =>
-        _getIncludedPaths(fieldSchema, `${path}.${key}`, rootSchema, values)
+        _getIncludedPaths(fieldSchema, `${path}.${key}`, rootSchema, values, now)
       )
     );
   }
@@ -70,7 +79,9 @@ function _getIncludedPaths(schema: Schema, path: string, rootSchema: Schema, val
     }
 
     return paths.concat(
-      nested.value.flatMap((_, index) => _getIncludedPaths(schema.schema, `${path}.[${index}]`, rootSchema, values))
+      nested.value.flatMap((_, index) =>
+        _getIncludedPaths(schema.schema, `${path}.[${index}]`, rootSchema, values, now)
+      )
     );
   }
 
@@ -90,7 +101,7 @@ function _getIncludedPaths(schema: Schema, path: string, rootSchema: Schema, val
 
     return paths.concat(
       Object.entries(matchingMember).flatMap(([key, fieldSchema]) =>
-        typeof fieldSchema !== "object" ? [] : _getIncludedPaths(fieldSchema, `${path}.${key}`, rootSchema, values)
+        typeof fieldSchema !== "object" ? [] : _getIncludedPaths(fieldSchema, `${path}.${key}`, rootSchema, values, now)
       )
     );
   }

@@ -22,7 +22,7 @@ export function useOptionsSchema(
   fieldPath: string = "$"
 ): Array<{ enabled: boolean; value: string | number | boolean }> {
   "use no memo";
-  const { control, getValues, schema: rootSchema } = useDynzFormContext();
+  const { control, getValues, schema: rootSchema, now } = useDynzFormContext();
   const resourceStates = useResourceStates();
 
   const dependencies = schema.options.reduce<string[]>(
@@ -42,7 +42,7 @@ export function useOptionsSchema(
     control,
   });
 
-  return getOptionsForSchema(schema, fieldPath, rootSchema, getValues(), resourceStates);
+  return getOptionsForSchema(schema, fieldPath, rootSchema, getValues(), resourceStates, now);
 }
 
 /**

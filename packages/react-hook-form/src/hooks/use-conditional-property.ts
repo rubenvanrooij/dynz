@@ -36,7 +36,7 @@ export function useConditionalProperty(
   name: string | string[],
   property: ConditionalProperty
 ): boolean | undefined | (boolean | undefined)[] {
-  const { getValues, schema, control } = useDynzFormContext();
+  const { getValues, schema, control, now } = useDynzFormContext();
   const resourceStates = useResourceStates();
 
   const names = Array.isArray(name) ? name : [name];
@@ -61,7 +61,7 @@ export function useConditionalProperty(
   });
 
   const results = paths.map((path) =>
-    resolveProperty(property, path, true, { schema, values: getValues(), resources: resourceStates })
+    resolveProperty(property, path, true, { schema, values: getValues(), resources: resourceStates, now })
   );
   return Array.isArray(name) ? results : results[0];
 }

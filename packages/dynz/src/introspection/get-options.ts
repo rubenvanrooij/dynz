@@ -31,15 +31,18 @@ import { ensureAbsolutePath, findSchemaByPath } from "../utils";
  * //   { value: "pro", enabled: false },
  * // ]
  * ```
+ *
+ * @param now - The current time for `now()` and `age()` in `enabled`; the clock when not given
  */
 export function getOptions<T extends Schema>(
   name: string,
   schema: T,
-  values: unknown
+  values: unknown,
+  now?: Date
 ): Array<{ enabled: boolean; value: string | number | boolean }> {
   const path = ensureAbsolutePath(name, "$");
   const optionsSchema = findSchemaByPath<OptionsSchema>(path, schema, SchemaType.OPTIONS, values);
-  return getOptionsForSchema(optionsSchema, path, schema, values);
+  return getOptionsForSchema(optionsSchema, path, schema, values, undefined, now);
 }
 
 /**
@@ -58,13 +61,16 @@ export function getOptions<T extends Schema>(
  *
  * `resources` are the looked-up resource states; an `enabled` predicate with a
  * `resourceRef` resolves against them (without them it sees `undefined`).
+ *
+ * `now` is the current time for `now()` and `age()` in `enabled`; the clock when not given.
  */
 export function getOptionsForSchema<T extends Schema>(
   schema: OptionsSchema,
   path: string,
   rootSchema: T,
   values: unknown,
-  resources?: ResourceStates
+  resources?: ResourceStates,
+  now?: Date
 ): Array<{ enabled: boolean; value: string | number | boolean }> {
   return schema.options.map((option) => {
     if (typeof option !== "object") {
@@ -77,7 +83,7 @@ export function getOptionsForSchema<T extends Schema>(
 
     return {
       value: option.value,
-      enabled: resolvePredicate(option.enabled, path, { schema: rootSchema, values, resources }) ?? false,
+      enabled: resolvePredicate(option.enabled, path, { schema: rootSchema, values, resources, now }) ?? false,
     };
   });
 }

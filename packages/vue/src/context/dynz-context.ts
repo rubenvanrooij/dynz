@@ -60,6 +60,13 @@ export type DynzContext<TSchema extends ObjectSchema<never> = ObjectSchema<never
    * *reactive* read. Backs `useResources`.
    */
   getResourceInstances?: (() => Record<string, CurrentResource>) | undefined;
+
+  /**
+   * The current time for `now()` and `age()` in the conditions and options. `useDynzForm` sets
+   * it to `schemaOptions.now`, so the form and its validation see the same moment. The clock
+   * when not set.
+   */
+  now?: Date | undefined;
 };
 
 export const DYNZ_INJECTION_KEY: InjectionKey<DynzContext> = Symbol("dynz");
@@ -75,6 +82,8 @@ export type CreateDynzContextOptions<TSchema extends ObjectSchema<never>> = {
   isSubmitted?: (() => boolean) | undefined;
   getResources?: (() => ResourceStates) | undefined;
   getResourceInstances?: (() => Record<string, CurrentResource>) | undefined;
+  /** The current time for `now()` and `age()`; pass the `now` your validation uses. */
+  now?: Date | undefined;
 };
 
 /**
@@ -111,6 +120,7 @@ export function createDynzContext<TSchema extends ObjectSchema<never>>({
   isSubmitted,
   getResources,
   getResourceInstances,
+  now,
 }: CreateDynzContextOptions<TSchema>): DynzContext<TSchema> {
   return {
     schema,
@@ -122,6 +132,7 @@ export function createDynzContext<TSchema extends ObjectSchema<never>>({
     isSubmitted,
     getResources,
     getResourceInstances,
+    now,
   };
 }
 

@@ -42,6 +42,7 @@ export function useConditionalProperty(
         schema: context.schema,
         values,
         resources: context.getResources?.(),
+        now: context.now,
       })
     );
 

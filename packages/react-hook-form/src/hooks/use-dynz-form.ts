@@ -20,7 +20,11 @@ export type UseDynzFormProps<TSchema extends ObjectSchema<never>, TFieldValues e
   name?: string;
   schema: TSchema;
   currentValues?: SchemaValues<TSchema>;
-  /** Forwarded to dynz' `validate` (custom rules, stripping excluded values, …). */
+  /**
+   * Forwarded to dynz' `validate` (custom rules, stripping excluded values, …). Its `now` is
+   * also the current time for `now()` and `age()` in the form's own conditions, options and
+   * resource lookups, so they agree with the validation. Without it, those read the clock.
+   */
   schemaOptions?: Omit<ValidateOptions, "resolvers">;
   /**
    * How to look up each resource, by resource name: the same resolvers `validate` takes on the
@@ -57,6 +61,7 @@ export type UseDynzFormProps<TSchema extends ObjectSchema<never>, TFieldValues e
       name?: string | undefined;
       schema: TSchema;
       dependencies: RulesDependencyMap;
+      now?: Date | undefined;
     },
     SchemaValues<TSchema>
   >,
@@ -73,6 +78,7 @@ export type UseDynzFormReturn<TSchema extends ObjectSchema<never>, TFieldValues 
       name?: string | undefined;
       schema: TSchema;
       dependencies: RulesDependencyMap;
+      now?: Date | undefined;
     },
     SchemaValues<TSchema>
   >;
@@ -89,7 +95,11 @@ export function useDynzForm<TSchema extends ObjectSchema<never>, TFieldValues ex
   // read on every lookup, so resolvers written inline (a new object each render) work
   const latest = useRef(resolvers);
   latest.current = resolvers;
-  const [cache] = useState(() => createResourceCache(schema, () => latest.current ?? {}));
+  const latestNow = useRef(schemaOptions?.now);
+  latestNow.current = schemaOptions?.now;
+  const [cache] = useState(() =>
+    createResourceCache(schema, () => latest.current ?? {}, { now: () => latestNow.current })
+  );
   // as React state, so every hook reading them (through `DynzFormProvider`) re-renders
   const [current, setCurrent] = useState(cache.current);
   const enabled = resolvers !== undefined;
@@ -107,6 +117,8 @@ export function useDynzForm<TSchema extends ObjectSchema<never>, TFieldValues ex
       schema,
       name,
       dependencies: getRulesDependenciesMap(schema, "$"),
+      // the hooks resolve conditions and options at the same moment as the validation
+      now: schemaOptions?.now,
     },
   });
 

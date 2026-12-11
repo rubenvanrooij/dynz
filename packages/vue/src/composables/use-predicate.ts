@@ -17,6 +17,7 @@ export function usePredicate(predicate: MaybeRefOrGetter<Predicate>): ComputedRe
       schema: context.schema,
       values: context.getValues(),
       resources: context.getResources?.(),
+      now: context.now,
     })
   );
 }

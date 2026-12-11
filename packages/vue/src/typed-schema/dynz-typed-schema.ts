@@ -107,7 +107,13 @@ export function dynzTypedSchema<TSchema extends ObjectSchema<never>>(
         return { required: false, exists: true };
       }
 
-      const context = { schema, values: options.getValues?.() ?? {}, resources: options.getResources?.() };
+      const context = {
+        schema,
+        values: options.getValues?.() ?? {},
+        resources: options.getResources?.(),
+        // the same moment as `parse`, so `meta.required` agrees with the errors
+        now: schemaOptions?.now,
+      };
 
       // `exists` is always reported as true: dynz treats a path it can't reach (including
       // one the schema doesn't declare) as not required rather than as an error, and

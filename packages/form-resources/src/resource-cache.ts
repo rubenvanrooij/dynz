@@ -63,9 +63,20 @@ type Entry =
 
 const NONE: CurrentResources = { instances: {}, states: {} };
 
+export type ResourceCacheOptions = {
+  /**
+   * The current time for `now()` and `age()` in the resources' `key`, `enabled` and `included`.
+   * Pass the `now` the form gives `validate`, so the lookups and the validation agree. May be a
+   * getter, read on every evaluation. The clock when not given (or when the getter returns
+   * `undefined`).
+   */
+  now?: Date | (() => Date | undefined) | undefined;
+};
+
 /**
  * Creates the {@link ResourceCache} of a form validating against `schema`. `resolvers` may be
- * a getter, read on every lookup, so a component can pass new resolvers each render.
+ * a getter, read on every lookup, so a component can pass new resolvers each render. So may
+ * `options.now`, the current time for `now()` and `age()` (the clock when not given).
  *
  * Resources may depend on other resources (a `resourceRef` in `key`, `enabled` or an
  * `included`), so evaluating works in rounds like {@link evaluateResources}: the instances
@@ -89,7 +100,8 @@ const NONE: CurrentResources = { instances: {}, states: {} };
  */
 export function createResourceCache(
   schema: Schema,
-  resolvers: ResourceResolvers | (() => ResourceResolvers)
+  resolvers: ResourceResolvers | (() => ResourceResolvers),
+  options: ResourceCacheOptions = {}
 ): ResourceCache {
   const entries = new Map<string, Entry>();
   // the form, and validations waiting for a lookup
@@ -145,11 +157,13 @@ export function createResourceCache(
   };
 
   const evaluate = (): CurrentResources => {
+    // one moment for every round of this evaluation
+    const now = typeof options.now === "function" ? options.now() : options.now;
     const round = (
       states: ResourceStates,
       remaining: number
     ): { enabled: EnabledResource[]; states: ResourceStates } => {
-      const enabled = getEnabledResources(schema, values, states);
+      const enabled = getEnabledResources(schema, values, states, now);
       const next = Object.fromEntries(
         enabled.flatMap((instance) => {
           const entry = load(instance);
