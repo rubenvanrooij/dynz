@@ -13,7 +13,7 @@ import {
 } from "../../rules";
 import type { JsonRecord, SchemaMeta, SchemaValuesInternal } from "../../types";
 import { type Schema, SchemaType } from "../../types";
-import { toWireDates } from "../../utils/wire-dates";
+import { serializeDates } from "../../utils/serialize-dates";
 import { type ToParam, toParamaterValue } from "../shared";
 
 /**
@@ -207,7 +207,7 @@ function createFluent<TFields extends Record<string, Schema>, TRules extends Rul
     setIncluded: <P extends boolean | Predicate>(value: P) => setProp("included", value),
     setPrivate: <P extends boolean>(value: P) => setProp("private", value),
     setResources: <R extends Record<string, Resource>>(resources: R) => setProp("resources", resources),
-    setDefault: <V extends ObjectDefaultValue<TFields>>(value: V) => setProp("default", toWireDates(value)),
+    setDefault: <V extends ObjectDefaultValue<TFields>>(value: V) => setProp("default", serializeDates(value)),
     setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
