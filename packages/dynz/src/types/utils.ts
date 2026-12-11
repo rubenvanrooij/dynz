@@ -22,6 +22,19 @@ export type JsonPrimitive = string | number | boolean;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 export type JsonRecord = { [key: string]: JsonValue };
 
+/**
+ * A value as a schema stores it: its form after JSON serialization. A `Date` becomes its
+ * RFC 3339 string, also inside arrays and objects (see `serializeDates`). Everything else
+ * keeps its type.
+ */
+export type Serialized<T> = T extends Date
+  ? string
+  : T extends readonly (infer U)[]
+    ? Serialized<U>[]
+    : T extends Record<string, unknown>
+      ? { [K in keyof T]: Serialized<T[K]> }
+      : T;
+
 export type Value<T extends ParamaterValue> = T extends Static ? T["value"] : ValueType;
 
 export type ErrorMessageFromRule<

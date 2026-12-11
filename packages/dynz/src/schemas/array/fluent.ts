@@ -14,7 +14,7 @@ import {
   type Rule,
   type SatisfiesRule,
 } from "../../rules";
-import type { JsonRecord, SchemaMeta, SchemaValuesInternal } from "../../types";
+import type { JsonRecord, SchemaMeta, SchemaValuesInternal, Serialized } from "../../types";
 import { type Schema, SchemaType } from "../../types";
 import { serializeDates } from "../../utils/serialize-dates";
 import { type ToParam, toParamaterValue } from "../shared";
@@ -133,7 +133,7 @@ export type ArrayFluent<TSchema extends Schema, TRules extends Rule[], TProps> =
      */
     setDefault: (
       value: SchemaValuesInternal<TSchema>[]
-    ) => ArrayFluent<TSchema, TRules, TProps & { default: SchemaValuesInternal<TSchema>[] }>;
+    ) => ArrayFluent<TSchema, TRules, TProps & { default: Serialized<SchemaValuesInternal<TSchema>[]> }>;
     /** Attaches UI metadata for form rendering. @param config - UI configuration object */
     setUi: <TUI extends JsonRecord>(config: TUI) => ArrayFluent<TSchema, TRules, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => ArrayFluent<TSchema, TRules, TProps & { meta: M }>;

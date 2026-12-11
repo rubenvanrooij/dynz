@@ -167,7 +167,7 @@ export type DateFluent<TRules extends Rule[], TProps> = {
      *
      * @param value - Default Date value
      */
-    setDefault: (value: Date) => DateFluent<TRules, TProps & { default: Date }>;
+    setDefault: (value: Date) => DateFluent<TRules, TProps & { default: string }>;
     /** Attaches UI metadata for form rendering. @param config - UI configuration object */
     setUi: <TUI extends JsonRecord>(config: TUI) => DateFluent<TRules, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => DateFluent<TRules, TProps & { meta: M }>;

@@ -11,7 +11,7 @@ import {
   type Rule,
   type SatisfiesRule,
 } from "../../rules";
-import type { JsonRecord, SchemaMeta, SchemaValuesInternal } from "../../types";
+import type { JsonRecord, SchemaMeta, SchemaValuesInternal, Serialized } from "../../types";
 import { type Schema, SchemaType } from "../../types";
 import { serializeDates } from "../../utils/serialize-dates";
 import { type ToParam, toParamaterValue } from "../shared";
@@ -132,7 +132,7 @@ export type ObjectFluent<TFields extends Record<string, Schema>, TRules extends 
      */
     setDefault: <V extends ObjectDefaultValue<TFields>>(
       value: V
-    ) => ObjectFluent<TFields, TRules, TProps & { default: V }>;
+    ) => ObjectFluent<TFields, TRules, TProps & { default: Serialized<V> }>;
     /** Attaches UI metadata for form rendering. @param config - UI configuration object */
     setUi: <TUI extends JsonRecord>(config: TUI) => ObjectFluent<TFields, TRules, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => ObjectFluent<TFields, TRules, TProps & { meta: M }>;

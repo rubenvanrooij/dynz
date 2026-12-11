@@ -1,3 +1,5 @@
+import type { Serialized } from "../types";
+
 const isValidDate = (value: unknown): value is Date => value instanceof Date && !Number.isNaN(value.getTime());
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -16,18 +18,17 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * doesn't expect a date (`in`, `lookup`, `size`, `matches`, resource keys, custom rules...).
  * Where a date is expected, the evaluator reads the string back as a `Date`.
  *
- * An invalid `Date` is left as it is. The return type is the input type: a stored `Date` is
- * still typed as a `Date`.
+ * An invalid `Date` is left as it is.
  */
-export function serializeDates<T>(value: T): T {
+export function serializeDates<T>(value: T): Serialized<T> {
   if (isValidDate(value)) {
-    return value.toISOString() as T;
+    return value.toISOString() as Serialized<T>;
   }
   if (Array.isArray(value)) {
-    return value.map(serializeDates) as T;
+    return value.map(serializeDates) as Serialized<T>;
   }
   if (isPlainObject(value)) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, serializeDates(item)])) as T;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, serializeDates(item)])) as Serialized<T>;
   }
-  return value;
+  return value as Serialized<T>;
 }

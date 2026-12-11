@@ -1,5 +1,5 @@
 import type { Predicate } from "../../functions";
-import type { DiscriminatedMemberValue, JsonRecord, Schema, SchemaMeta } from "../../types";
+import type { DiscriminatedMemberValue, JsonRecord, Schema, SchemaMeta, Serialized } from "../../types";
 import { SchemaType } from "../../types";
 import { serializeDates } from "../../utils/serialize-dates";
 import type { CheckMember, DiscriminatedUnionSchema } from "./types";
@@ -49,7 +49,7 @@ export type DiscriminatedUnionFluent<
      */
     setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TSchemas[number]>>(
       value: V
-    ) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { default: V }>;
+    ) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { default: Serialized<V> }>;
     setUi: <TUI extends JsonRecord>(config: TUI) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { meta: M }>;
     describe: (description: string) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { meta: SchemaMeta }>;
