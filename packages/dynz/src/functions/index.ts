@@ -25,6 +25,7 @@ export * from "./max-function";
 export * from "./min-function";
 export * from "./multiply-function";
 export * from "./not-equals-function";
+export * from "./now-function";
 export * from "./or-function";
 export * from "./pluck-function";
 export * from "./predicate-types";

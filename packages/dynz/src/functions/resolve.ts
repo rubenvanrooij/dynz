@@ -212,6 +212,11 @@ export function resolveFunction(
       return FUNCTIONS[input.type](resolve(input.value, path, context), input.unit);
     case "is_boundary_day":
       return FUNCTIONS[input.type](resolve(input.value, path, context), input.edge, input.unit);
+    // functions of the current time: validate's `now`, or the clock outside validate
+    case "age":
+      return FUNCTIONS[input.type](resolve(input.value, path, context), context.now);
+    case "now":
+      return FUNCTIONS[input.type](context.now);
     // expects single input value
     case "lookup":
       return FUNCTIONS[input.type](resolve(input.value, path, context), resolve(input.lookup, path, context));

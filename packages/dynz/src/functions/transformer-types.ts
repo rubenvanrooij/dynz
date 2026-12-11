@@ -12,6 +12,7 @@ import type { LowercaseFunction } from "./lowercase-function";
 import type { MaxFunction } from "./max-function";
 import type { MinFunction } from "./min-function";
 import type { MultiplyFunction } from "./multiply-function";
+import type { NowFunction } from "./now-function";
 import type { PluckFunction } from "./pluck-function";
 import type { SinFunction } from "./sin-function";
 import type { SizeFunction } from "./size-function";
@@ -68,6 +69,7 @@ export type Transformer =
   | SumFunction
   | TanFunction
   | AgeFunction
+  | NowFunction
   | SubFunction
   | MultiplyFunction
   | DivideFunction

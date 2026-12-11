@@ -279,6 +279,28 @@ const bookingSchema = d.object({
 
 Without `.isoDate()`, a value such as `"2023-02-31"` gives the date functions no value, so `.satisfies()` passes. The pattern is exported as `ISO_DATE_PATTERN` for use with `.pattern()`; it checks the shape only.
 
+#### Relative to now
+
+`now()` is the current time and `age()` counts whole years up to it, so checks such as "not in the future" or "at least 18" are plain data that survive `serialize()`:
+
+```typescript
+const signupSchema = d.object({
+  birthdate: d
+    .date()
+    .max(d.now(), "in_future")
+    .satisfies(d.gte(d.age(d.ref("birthdate")), 18), "too_young"),
+  // at least two days from today (00:00 UTC)
+  deliveryDate: d.date().min(d.dateAdd(d.startOf(d.now(), "day"), 2, "day")),
+});
+
+// "now" is read once per call; pass it to pin it, in tests or for a whole server request
+await d.validate(signupSchema, undefined, body, { now: requestTime });
+```
+
+`now()` is the instant, not the start of the day: use `startOf(now(), "day")` for today. `age()` counts on the UTC calendar like the other date functions: someone born on `"2007-12-11"` turns 18 at `2025-12-11T00:00:00Z`, wherever the check runs, and a 29 February birthday counts from 1 March in other years.
+
+Only `validate` takes `now`. Conditions a form evaluates itself (`.setIncluded()`, `.setRequired()`, ...) read the clock.
+
 ### Mutability Controls
 
 Control when fields can be modified based on conditions:
@@ -838,7 +860,8 @@ const schema = d.object({
 
 Utility:
 
-- `age(dateValue)` - Age in years derived from a date value
+- `age(dateValue)` - Whole years from a date value to `now` (UTC calendar)
+- `now()` - The current time: `validate`'s `now` option, or the clock
 - `size(value)` - Length of a string or array, size in bytes of a file
 - `lookup(value, table)` - Map a value through a lookup table
 
@@ -852,6 +875,7 @@ Utility:
 - `validate(schema, currentValues?, newValues, options?)` - Main validation function
 - `validateMutable` option - Check field mutability constraints (defaults to true)
 - `customRules` option - Provide custom rule implementations
+- `now` option - The current time for `now()` and `age()` (defaults to the clock, read once per call)
 
 ## Type Safety
 

@@ -160,6 +160,17 @@ export type ValidateOptions<TCustomRuleMap extends CustomRuleMap = CustomRuleMap
    * the outcomes. Without resolvers, resource references resolve to `undefined`.
    */
   resolvers?: ResourceResolvers | undefined;
+
+  /**
+   * The current time. Rules that depend on it (`age()`, `now()`) use this moment, so every
+   * rule in one `validate` call sees the same time, and tests and servers can pin it.
+   * Defaults to `new Date()`, read once when `validate` starts.
+   *
+   * @example
+   * // A server that uses one moment for the whole request
+   * await validate(schema, undefined, body, { now: requestTime })
+   */
+  now?: Date | undefined;
 };
 
 export type Context<T extends Schema = Schema> = {
@@ -179,6 +190,8 @@ export type Context<T extends Schema = Schema> = {
   values: unknown;
   /** States of the looked-up resources; resource references resolve against these. */
   resources?: ResourceStates | undefined;
+  /** The current time for `age()` and `now()`: `ValidateOptions.now`, or the clock when `validate` started. */
+  now: Date;
 };
 
 export type ResolveContext<T extends Schema = Schema, A = unknown> = {
@@ -186,6 +199,8 @@ export type ResolveContext<T extends Schema = Schema, A = unknown> = {
   values: A;
   /** States of the looked-up resources; resource references resolve against these. */
   resources?: ResourceStates | undefined;
+  /** The current time for `age()` and `now()`; the system clock when not set. */
+  now?: Date | undefined;
 };
 
 export type ErrorMessageForRule<T extends BaseRule> = Omit<T, "type"> & BaseErrorMessage<T["type"]>;

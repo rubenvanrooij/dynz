@@ -35,6 +35,7 @@ export async function validate<T extends Schema>(
     currentValues: currentValues,
     values: newValues,
     resources,
+    now: options.now ?? new Date(),
   }) as Promise<ValidationResult<SchemaValues<T>>>;
 }
 
