@@ -9,6 +9,11 @@ type ConditionalProperty = "mutable" | "required" | "included";
 function getPropertyDependencies(path: string, property: ConditionalProperty, schema: Schema): string[] {
   const segments = path.split(/[.[\]]/).filter(Boolean);
   const propertyDependencies = segments.flatMap((_, i) => {
+    // `required` is not inherited: only the field's own predicate decides it.
+    if (property === "required" && i < segments.length - 1) {
+      return [];
+    }
+
     const ancestorPath = segments.slice(0, i + 1).join(".");
     return findPossibleSchemasByPath(ancestorPath, schema).flatMap((ancestor) => {
       const ancestorPropertyValue = ancestor[property];
@@ -43,8 +48,8 @@ export function useConditionalProperty(
   const paths = names.map((n) => `$.${n}`);
 
   // Collect dependencies from each path AND all its ancestor paths.
-  // A leaf field may carry a static included/required/mutable value, but an
-  // ancestor may be conditionally excluded. resolveProperty short-circuits on the
+  // A leaf field may carry a static included/mutable value, but an ancestor may be
+  // conditionally excluded or fixed (`required` is not inherited, so only the field's own counts). resolveProperty short-circuits on the
   // first excluded ancestor, so those ancestor conditions must also be watched —
   // otherwise the hook never re-renders when the ancestor's controlling field changes.
   const dependencies = [...new Set(paths.flatMap((path) => getPropertyDependencies(path, property, schema)))];
