@@ -16,6 +16,10 @@ export function resolveProperty<T extends Schema>(
 
   // Check every node from the root (at "$") down to the field itself, each with its own path,
   // so a relative reference in a predicate resolves against that node's parent.
+  // `included` and `mutable` are inherited: a field in an excluded or fixed object is excluded or
+  // fixed too. `required` is not: a required field in an optional object is required whenever
+  // that object is present (when it's absent, its fields aren't validated at all). The ancestors
+  // are still walked for `required`, so a path that can't be reached stays not required.
   for (let i = 1; i <= segments.length; i++) {
     const currentPath = segments.slice(0, i).join(".");
     const nested = getNested(currentPath, context.schema, context.values);
@@ -26,6 +30,10 @@ export function resolveProperty<T extends Schema>(
     // member). Treat this as "not accessible" → behave as if not included.
     if (nested === null) {
       return false;
+    }
+
+    if (property === "required" && i < segments.length) {
+      continue;
     }
 
     const ret = _resolveProperty(nested.schema, property, currentPath, defaultValue, context);

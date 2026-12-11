@@ -27,6 +27,15 @@ describe("getIncludedPaths", () => {
     ]);
   });
 
+  it("reports a required field of an optional object as required", () => {
+    const schema = object({ p: object({ name: string() }).optional() });
+
+    expect(getIncludedPaths(schema, { p: {} })).toEqual([
+      { path: "$.p", type: SchemaType.OBJECT, required: false, mutable: true },
+      { path: "$.p.name", type: SchemaType.STRING, required: true, mutable: true },
+    ]);
+  });
+
   it("omits a field excluded by a condition", () => {
     const schema = object({
       plan: string(),
