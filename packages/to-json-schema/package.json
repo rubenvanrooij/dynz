@@ -50,6 +50,8 @@
     "dynz": "workspace:*"
   },
   "devDependencies": {
+    "json-schema-typed": "^9.0.0",
+    "openapi3-ts": "^4.6.3",
     "tsdown": "^0.16.5"
   }
 }

@@ -1,2 +1,2 @@
 export { toStandardJsonSchema } from "./to-standard-json-schema";
-export type { ConversionConfig, ErrorMode, JsonSchema, UnionKeyword } from "./types";
+export type { ConversionConfig, ErrorMode, JsonSchema, JsonSchemaTypeName, UnionKeyword } from "./types";
