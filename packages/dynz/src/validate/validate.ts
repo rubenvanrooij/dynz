@@ -14,7 +14,7 @@ import {
   type ValidationResult,
   type ValidationSuccesResult,
 } from "../types";
-import { coerceSchema, withDefault } from "../utils";
+import { coerceSchema, isSchemaValueEqual, withDefault } from "../utils";
 import { isArray, isObject, validateType } from "./validate-type";
 
 export async function validate<T extends Schema>(
@@ -455,11 +455,11 @@ function valueChanged<T>(
     return (
       currentValue.state === "plain" &&
       newValue.state === "plain" &&
-      JSON.stringify(currentValue.value) !== JSON.stringify(newValue.value)
+      !isSchemaValueEqual({ ...schema, private: false }, currentValue.value, newValue.value)
     );
   }
 
-  return JSON.stringify(currentValue) !== JSON.stringify(newValue);
+  return !isSchemaValueEqual(schema, currentValue, newValue);
 }
 
 function getValue(schema: Schema, path: string, value: unknown): unknown {

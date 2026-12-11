@@ -516,6 +516,100 @@ describe("validate", () => {
 
       expect(result.success).toBe(true);
     });
+
+    describe("structural comparison", () => {
+      const schema = object({ o: object({ x: number(), y: number() }).setMutable(false) });
+
+      it("should pass when only the member order differs", async () => {
+        const result = await validate(schema, { o: { x: 1, y: 2 } }, { o: { y: 2, x: 1 } });
+
+        expect(result.success).toBe(true);
+      });
+
+      it("should fail when a nested value changes", async () => {
+        const result = await validate(schema, { o: { x: 1, y: 2 } }, { o: { x: 1, y: 3 } });
+
+        expect(result).toEqual({
+          success: false,
+          errors: [expect.objectContaining({ code: ErrorCode.IMMUTABLE, path: "$.o" })],
+        });
+      });
+
+      it("should fail when array elements are reordered", async () => {
+        const arraySchema = array(number()).setMutable(false);
+        const result = await validate(arraySchema, [1, 2], [2, 1]);
+
+        expect(result).toEqual({
+          success: false,
+          errors: [expect.objectContaining({ code: ErrorCode.IMMUTABLE })],
+        });
+      });
+
+      it("should pass when two Date objects denote the same instant", async () => {
+        const dateSchema = date().setMutable(false);
+        const result = await validate(
+          dateSchema,
+          new Date("2026-03-01T00:00:00Z"),
+          new Date("2026-03-01T01:00:00+01:00")
+        );
+
+        expect(result.success).toBe(true);
+      });
+
+      it("should pass when a date is resubmitted in another RFC 3339 spelling of the same instant", async () => {
+        const schema = object({ trip: object({ start: date() }).setMutable(false) });
+        const result = await validate(
+          schema,
+          // Documents as they arrive over JSON: dates are RFC 3339 strings.
+          JSON.parse('{ "trip": { "start": "2026-03-01" } }'),
+          JSON.parse('{ "trip": { "start": "2026-03-01T01:00:00+01:00" } }')
+        );
+
+        expect(result.success).toBe(true);
+      });
+
+      it("should pass when a date read back as a Date is resubmitted as its RFC 3339 string", async () => {
+        const dateSchema = date().setMutable(false);
+        const result = await validate(dateSchema, new Date("2026-03-01T00:00:00Z"), JSON.parse('"2026-03-01"'));
+
+        expect(result.success).toBe(true);
+      });
+
+      it("should fail when a date string denotes another instant", async () => {
+        const dateSchema = date().setMutable(false);
+        const result = await validate(dateSchema, JSON.parse('"2026-03-01"'), JSON.parse('"2026-03-01T00:00:01Z"'));
+
+        expect(result).toEqual({
+          success: false,
+          errors: [expect.objectContaining({ code: ErrorCode.IMMUTABLE })],
+        });
+      });
+
+      it("should pass when a private plain value only differs in member order", async () => {
+        const privateSchema = object({ x: number(), y: number() }).setPrivate(true).setMutable(false);
+        const result = await validate(
+          privateSchema,
+          { state: "plain", value: { x: 1, y: 2 } },
+          { state: "plain", value: { y: 2, x: 1 } }
+        );
+
+        expect(result.success).toBe(true);
+      });
+
+      it("should fail when a nested value of a private plain value changes", async () => {
+        const privateSchema = object({ x: number(), y: number() }).setPrivate(true).setMutable(false);
+        const result = await validate(
+          privateSchema,
+          { state: "plain", value: { x: 1, y: 2 } },
+          { state: "plain", value: { x: 1, y: 3 } }
+        );
+
+        expect(result).toEqual({
+          success: false,
+          errors: [expect.objectContaining({ code: ErrorCode.IMMUTABLE })],
+        });
+      });
+    });
   });
 
   describe("nested object validation", () => {
