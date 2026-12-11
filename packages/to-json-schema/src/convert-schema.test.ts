@@ -295,9 +295,8 @@ describe("convertSchema", () => {
       expect(convertSchema(schema, ctx)).toEqual(dateNode);
     });
 
-    it("gives each branch a type under strict", () => {
+    it("moves the type into the branches under strict, as Anthropic rejects type next to anyOf", () => {
       expect(convertSchema(date(), { ...ctx, strict: true })).toEqual({
-        type: "string",
         anyOf: [
           { type: "string", format: "date-time" },
           { type: "string", format: "date" },
