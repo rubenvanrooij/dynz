@@ -28,6 +28,10 @@ describe("convertSchema", () => {
     expect(convertSchema(date(), ctx)).toEqual({ type: "string", format: "date-time" });
   });
 
+  it("converts a calendar-date string to format date", () => {
+    expect(convertSchema(string().isoDate(), ctx)).toEqual({ type: "string", format: "date" });
+  });
+
   it("converts a literal schema, including null", () => {
     expect(convertSchema(literal("admin"), ctx)).toEqual({ const: "admin" });
     expect(convertSchema(literal(null), ctx)).toEqual({ const: null });
