@@ -268,8 +268,10 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     }
 
     case SchemaType.FILE: {
-      // JSON Schema has no native file type; a "mime_type" rule (if static) adds contentMediaType.
-      const jsonSchema: JsonSchema = { type: "string" };
+      // JSON Schema has no native file type, so a file is a base64-encoded string; a static
+      // "mime_type" rule adds contentMediaType. This describes how a file travels inside a
+      // JSON document. Multipart uploads (OpenAPI `format: binary`) are a separate concern.
+      const jsonSchema: JsonSchema = { type: "string", contentEncoding: "base64" };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
     }
