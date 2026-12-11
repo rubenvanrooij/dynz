@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { v } from "../../functions";
 import { REFERENCE_TYPE, ref } from "../../reference";
-import { array, type StringSchema, string } from "../../schemas";
+import { array, date, number, type StringSchema, string } from "../../schemas";
 import type { Context, Schema } from "../../types";
 import { buildNotIncludesRule, notIncludesRule } from "./index";
 
@@ -97,6 +97,34 @@ describe("notIncludesRule validator - array", () => {
 
     expect(
       notIncludesRule({ rule, value: [], path: "test", schema: mockSchema, context: mockContext })
+    ).toBeUndefined();
+  });
+});
+
+describe("notIncludesRule validator - array of dates", () => {
+  const mockContext = {} as unknown as Context<Schema>;
+  const rule = buildNotIncludesRule(v(new Date("2024-06-15T00:00:00Z")));
+
+  it.each([
+    ["Dates", [new Date("2024-06-14T00:00:00Z"), new Date("2024-06-15T00:00:00Z")]],
+    ["RFC 3339 strings", ["2024-06-14T00:00:00Z", "2024-06-15T02:00:00+02:00"]],
+  ])("should return error when the array contains the same instant as %s", (_, value) => {
+    expect(notIncludesRule({ rule, value, path: "test", schema: array(date()), context: mockContext })).toEqual(
+      expect.objectContaining({ code: "not_includes" })
+    );
+  });
+
+  it("should return undefined when no item is the same instant", () => {
+    const value = [new Date("2024-06-14T00:00:00Z"), "2024-06-16T00:00:00Z"];
+
+    expect(notIncludesRule({ rule, value, path: "test", schema: array(date()), context: mockContext })).toBeUndefined();
+  });
+
+  it("should compare non-date items by identity", () => {
+    const numbers = buildNotIncludesRule(v(1));
+
+    expect(
+      notIncludesRule({ rule: numbers, value: ["1"], path: "test", schema: array(number()), context: mockContext })
     ).toBeUndefined();
   });
 });
