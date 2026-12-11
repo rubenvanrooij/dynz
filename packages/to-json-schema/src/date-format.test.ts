@@ -5,8 +5,13 @@ import { describe, expect, it } from "vitest";
 import { toStandardJsonSchema } from "./to-standard-json-schema";
 
 /**
- * The JSON Schema of a `date()` field must accept exactly the strings dynz accepts. Each
- * case runs through Ajv with format checking and through dynz's own `validate()`.
+ * The JSON Schema of a `date()` field must accept both forms dynz accepts, and reject what
+ * dynz rejects for the usual mistakes. Each case runs through Ajv with format checking and
+ * through dynz's own `validate()`.
+ *
+ * Not exact: Ajv's `date-time` is looser than dynz in a few RFC 3339 corners (a leap second
+ * `23:59:60`, a space instead of `T`, an offset as `+0100` or `+01`). `format` can't express
+ * dynz's stricter rule, so those aren't tested here.
  */
 describe("date() JSON Schema with format checking", () => {
   const ajv = new Ajv2020();
