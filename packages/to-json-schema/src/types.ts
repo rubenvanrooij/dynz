@@ -1,37 +1,77 @@
 /**
- * A JSON Schema (2020-12) document. Loosely typed since the shape varies
- * significantly by keyword combination.
+ * The names the JSON Schema `type` keyword accepts.
+ */
+export type JsonSchemaTypeName = "string" | "number" | "integer" | "boolean" | "object" | "array" | "null";
+
+/**
+ * A JSON Schema (2020-12) document, as produced by `toStandardJsonSchema`.
+ *
+ * Keywords are typed the way JSON Schema and OpenAPI 3.1 define them, so the
+ * result can be passed to libraries that take an OpenAPI 3.1 `SchemaObject`
+ * (`openapi3-ts`, `@hono/zod-openapi`) or a 2020-12 schema
+ * (`json-schema-typed`) without a cast. Keywords that are not listed fall
+ * under the index signature.
+ *
+ * Extra `meta` entries are copied onto the schema as-is and are not checked.
+ * A `meta` entry named after a listed keyword (for example `examples`) must
+ * hold a value of that keyword's type, or the generated schema won't match
+ * this type.
  */
 export interface JsonSchema {
   $schema?: string;
   $id?: string;
+  $ref?: string;
+  $defs?: Record<string, JsonSchema>;
   title?: string;
   description?: string;
   deprecated?: boolean;
-  type?: string | string[];
-  properties?: Record<string, JsonSchema>;
-  required?: string[];
-  items?: JsonSchema;
+  readOnly?: boolean;
+  writeOnly?: boolean;
+  examples?: unknown[];
+  default?: unknown;
+
+  type?: JsonSchemaTypeName | JsonSchemaTypeName[];
   enum?: unknown[];
   const?: unknown;
+
+  // Numbers
   minimum?: number;
   maximum?: number;
+  exclusiveMinimum?: number;
+  exclusiveMaximum?: number;
+  multipleOf?: number;
+
+  // Strings
   minLength?: number;
   maxLength?: number;
-  minItems?: number;
-  maxItems?: number;
-  minProperties?: number;
-  maxProperties?: number;
   pattern?: string;
   format?: string;
-  multipleOf?: number;
   contentMediaType?: string;
+  contentEncoding?: string;
+
+  // Arrays
+  items?: JsonSchema;
+  prefixItems?: JsonSchema[];
   contains?: JsonSchema;
-  not?: JsonSchema;
-  oneOf?: JsonSchema[];
+  minItems?: number;
+  maxItems?: number;
+  uniqueItems?: boolean;
+
+  // Objects
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean | JsonSchema;
+  propertyNames?: JsonSchema;
+  minProperties?: number;
+  maxProperties?: number;
+
+  // Applicators
   allOf?: JsonSchema[];
-  default?: unknown;
-  [key: string]: unknown;
+  anyOf?: JsonSchema[];
+  oneOf?: JsonSchema[];
+  not?: JsonSchema;
+
+  [keyword: string]: unknown;
 }
 
 /**

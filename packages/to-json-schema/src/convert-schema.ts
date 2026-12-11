@@ -1,7 +1,7 @@
 import { type OptionsValue, type Schema, SchemaType } from "dynz";
 import { applyRules } from "./convert-rules";
 import { reportIssue } from "./report-issue";
-import type { ConversionContext, JsonSchema } from "./types";
+import type { ConversionContext, JsonSchema, JsonSchemaTypeName } from "./types";
 
 function isMandatory(schema: Schema): boolean {
   const isIncluded = schema.included === undefined || schema.included === true;
@@ -14,13 +14,36 @@ function isMandatory(schema: Schema): boolean {
   return isIncluded && isRequired && !hasDefault;
 }
 
-function jsonTypeOf(value: unknown): string {
-  return typeof value;
+/**
+ * The JSON Schema type name of a JSON value, or `undefined` for values JSON
+ * can't represent (`undefined`, functions, symbols, bigints).
+ */
+function jsonTypeOf(value: string | number | boolean | null): JsonSchemaTypeName;
+function jsonTypeOf(value: unknown): JsonSchemaTypeName | undefined;
+function jsonTypeOf(value: unknown): JsonSchemaTypeName | undefined {
+  if (value === null) {
+    return "null";
+  }
+  if (Array.isArray(value)) {
+    return "array";
+  }
+  switch (typeof value) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    case "object":
+      return "object";
+    default:
+      return undefined;
+  }
 }
 
 function applyEnumValues(jsonSchema: JsonSchema, values: unknown[]): void {
   jsonSchema.enum = values;
-  const types = Array.from(new Set(values.map(jsonTypeOf)));
+  const types = Array.from(new Set(values.map(jsonTypeOf))).filter((type) => type !== undefined);
   if (types.length === 1) {
     jsonSchema.type = types[0];
   } else if (types.length > 1) {
@@ -72,7 +95,7 @@ function withNullable(jsonSchema: JsonSchema): JsonSchema {
  * mode requires `type` everywhere; a bare `const` has none otherwise).
  */
 function constNode(value: string | number | boolean | null, strict: boolean): JsonSchema {
-  return strict ? { const: value, type: value === null ? "null" : typeof value } : { const: value };
+  return strict ? { const: value, type: jsonTypeOf(value) } : { const: value };
 }
 
 /**
