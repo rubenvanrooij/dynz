@@ -106,15 +106,18 @@ export interface ConversionConfig {
    */
   mode?: ConversionMode;
   /**
-   * Produces strict-mode-compatible output for LLM structured outputs
-   * (OpenAI `strict: true`, Anthropic's native structured output): every
-   * object node gets `additionalProperties: false` and a complete
-   * `required` list — a property that isn't otherwise mandatory has its
-   * schema widened to also accept `null` (via `anyOf`), since strict mode
-   * has no other way to express "may be absent". `literal()` fields (and
-   * the discriminator key of a `discriminatedUnion()`) also get an
-   * inferred `type`, which strict mode requires everywhere. Defaults to
-   * `true`.
+   * Set to `true` for LLM structured outputs (OpenAI `strict: true`,
+   * Anthropic's native structured output): every object node gets
+   * `additionalProperties: false` and a complete `required` list — a
+   * property that isn't otherwise mandatory has its schema widened to also
+   * accept `null` (via `anyOf`), since strict mode has no other way to
+   * express "may be absent". `literal()` fields (and the discriminator key
+   * of a `discriminatedUnion()`) also get an inferred `type`, which strict
+   * mode requires everywhere.
+   *
+   * Defaults to `false`: the plain JSON Schema of the dynz schema, where an
+   * optional property is left out of `required` and keeps its own type.
+   * Use that for OpenAPI documents, request validation and MCP tool input.
    */
   strict?: boolean;
   /**
