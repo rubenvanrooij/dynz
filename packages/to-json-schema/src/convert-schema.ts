@@ -230,8 +230,13 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     }
 
     case SchemaType.DATE: {
-      // JSON Schema has no native date type; represented as an ISO 8601 string.
-      const jsonSchema: JsonSchema = { type: "string", format: "date-time" };
+      // JSON Schema has no date type, so a date is a string. dynz accepts two RFC 3339
+      // forms: a date-time with an offset and a full-date (midnight UTC), so both formats
+      // are allowed. Always `anyOf`: these are two formats of one string, not a choice
+      // between schemas, and some strict-mode consumers reject `oneOf`. Strict mode needs
+      // a `type` on every node, so there each branch gets one too.
+      const branch = (format: string): JsonSchema => (context.strict ? { type: "string", format } : { format });
+      const jsonSchema: JsonSchema = { type: "string", anyOf: [branch("date-time"), branch("date")] };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
     }
