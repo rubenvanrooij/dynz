@@ -25,7 +25,10 @@ describe("convertSchema", () => {
     expect(convertSchema(string(), ctx)).toEqual({ type: "string" });
     expect(convertSchema(number(), ctx)).toEqual({ type: "number" });
     expect(convertSchema(boolean(), ctx)).toEqual({ type: "boolean" });
-    expect(convertSchema(date(), ctx)).toEqual({ type: "string", format: "date-time" });
+    expect(convertSchema(date(), ctx)).toEqual({
+      type: "string",
+      anyOf: [{ format: "date-time" }, { format: "date" }],
+    });
   });
 
   it("converts a calendar-date string to format date", () => {
@@ -253,8 +256,53 @@ describe("convertSchema", () => {
     const defaultDate = new Date("2024-01-01T00:00:00.000Z");
     expect(convertSchema(date().setDefault(defaultDate), ctx)).toEqual({
       type: "string",
-      format: "date-time",
+      anyOf: [{ format: "date-time" }, { format: "date" }],
       default: defaultDate.toISOString(),
+    });
+  });
+
+  describe("date fields", () => {
+    const dateNode = { type: "string", anyOf: [{ format: "date-time" }, { format: "date" }] };
+
+    it("keeps default and meta on the date node itself, next to anyOf", () => {
+      const schema = date().setDefault(new Date("2024-01-01T00:00:00.000Z")).setMeta({ title: "Start" });
+      expect(convertSchema(schema, ctx)).toEqual({
+        ...dateNode,
+        default: "2024-01-01T00:00:00.000Z",
+        title: "Start",
+      });
+    });
+
+    it("puts the whole date node, anyOf included, inside the privacy wrapper", () => {
+      expect(convertSchema(date().setPrivate(true), ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: dateNode }, required: ["state"] },
+          {
+            type: "object",
+            properties: { state: { const: "masked" }, value: { type: "string" } },
+            required: ["state", "value"],
+          },
+        ],
+      });
+    });
+
+    it("adds nothing for date rules, so no keyword ends up inside one anyOf branch", () => {
+      const schema = date()
+        .min(new Date("2024-01-01T00:00:00Z"))
+        .max(new Date("2025-01-01T00:00:00Z"))
+        .after(new Date("2024-01-01T00:00:00Z"))
+        .before(new Date("2025-01-01T00:00:00Z"));
+      expect(convertSchema(schema, ctx)).toEqual(dateNode);
+    });
+
+    it("gives each branch a type under strict", () => {
+      expect(convertSchema(date(), { ...ctx, strict: true })).toEqual({
+        type: "string",
+        anyOf: [
+          { type: "string", format: "date-time" },
+          { type: "string", format: "date" },
+        ],
+      });
     });
   });
 
