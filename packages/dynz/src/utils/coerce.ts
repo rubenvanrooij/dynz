@@ -98,10 +98,30 @@ function coerceBooleanString(value: string): unknown {
   }
 }
 
-export function coerceNumber(value: unknown): number {
-  if (!isNumber(value)) {
-    return Number(value).valueOf();
+/**
+ * Reads a function argument as a number, with the same table as `coerce` to `number`: a number
+ * stays a number and a string in JSON number syntax (trimmed) becomes that number. Anything else
+ * (arrays, booleans, objects, blank or other strings, `NaN`, infinities) is not a number and gives
+ * `undefined`, so the function that reads it has no value, like it has for a missing reference.
+ */
+export function coerceNumber(value: unknown): number | undefined {
+  if (isNumber(value)) {
+    return value;
   }
 
-  return value;
+  if (!isString(value)) {
+    return undefined;
+  }
+
+  const coerced = coerceNumberString(value);
+  return isNumber(coerced) ? coerced : undefined;
+}
+
+/**
+ * Reads every function argument with {@link coerceNumber}. Gives `undefined` as soon as one of
+ * them is not a number, so a calculation over the arguments has no value.
+ */
+export function coerceNumbers(values: readonly unknown[]): number[] | undefined {
+  const numbers = values.map(coerceNumber);
+  return numbers.every(isNumber) ? numbers : undefined;
 }

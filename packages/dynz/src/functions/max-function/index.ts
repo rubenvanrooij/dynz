@@ -1,6 +1,7 @@
 import { type ToParams, toParamaterValues } from "../../schemas";
 import type { ValueType } from "../../types";
 import { coerceNumber } from "../../utils";
+import { isNumber } from "../../validate/validate-type";
 import type { ParamaterValue } from "../types";
 
 export const maxFunctionType = "max";
@@ -40,8 +41,9 @@ export function max<const T extends (ParamaterValue<number> | number)[]>(...valu
   };
 }
 
+// Arguments that are not a number are skipped, like missing ones.
 export function maxFunction(value: Array<ValueType | undefined>): number {
-  const numbers = value.map((v) => coerceNumber(v)).filter((v) => !Number.isNaN(v));
+  const numbers = value.map(coerceNumber).filter(isNumber);
   if (numbers.length === 0) return 0;
   return Math.max(...numbers);
 }

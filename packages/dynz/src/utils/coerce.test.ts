@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SchemaType } from "../types";
-import { coerceSchema } from "./coerce";
+import { coerceNumber, coerceNumbers, coerceSchema } from "./coerce";
 
 describe("coerce", () => {
   describe("when coerce is false or not set", () => {
@@ -244,5 +244,50 @@ describe("coerce", () => {
 
       expect(result).toBe(value);
     });
+  });
+});
+
+describe("coerceNumber", () => {
+  it.each([
+    [12, 12],
+    [-1.5, -1.5],
+    ["12", 12],
+    [" -1.5 ", -1.5],
+    ["1e3", 1000],
+  ])("reads %j as %j", (value, expected) => {
+    expect(coerceNumber(value)).toBe(expected);
+  });
+
+  it.each([
+    [[1.5]],
+    [[]],
+    [true],
+    [false],
+    [""],
+    ["  "],
+    ["0x10"],
+    ["+1"],
+    [".5"],
+    ["abc"],
+    [{ value: 1 }],
+    [null],
+    [undefined],
+    [Number.NaN],
+    [Number.POSITIVE_INFINITY],
+    [new Date(0)],
+  ])("gives undefined for %j", (value) => {
+    expect(coerceNumber(value)).toBeUndefined();
+  });
+});
+
+describe("coerceNumbers", () => {
+  it("reads every value as a number", () => {
+    expect(coerceNumbers([1, "2", " 3 "])).toEqual([1, 2, 3]);
+    expect(coerceNumbers([])).toEqual([]);
+  });
+
+  it("gives undefined when one value is not a number", () => {
+    expect(coerceNumbers([1, true])).toBeUndefined();
+    expect(coerceNumbers([undefined, 1])).toBeUndefined();
   });
 });

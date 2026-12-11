@@ -44,6 +44,7 @@ export function floor<const T extends ParamaterValue<number> | number>(value: T)
   };
 }
 
-export function floorFunction(value: ValueType | undefined): number {
-  return Math.floor(coerceNumber(value));
+export function floorFunction(value: ValueType | undefined): number | undefined {
+  const n = coerceNumber(value);
+  return n === undefined ? undefined : Math.floor(n);
 }

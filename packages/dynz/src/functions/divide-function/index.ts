@@ -1,6 +1,6 @@
 import { type ToParams, toParamaterValues } from "../../schemas";
 import type { ValueType } from "../../types";
-import { coerceNumber } from "../../utils";
+import { coerceNumbers } from "../../utils";
 import type { ParamaterValue } from "../types";
 
 export const divideFunctionType = "divide";
@@ -41,8 +41,7 @@ export function divide<const T extends (ParamaterValue<number> | number)[]>(...v
   };
 }
 
-export function divideFunction(value: Array<ValueType | undefined>): number {
+export function divideFunction(value: Array<ValueType | undefined>): number | undefined {
   if (!value?.length) return 0;
-  const [first, ...rest] = value;
-  return rest.reduce<number>((acc, cur) => acc / coerceNumber(cur), coerceNumber(first));
+  return coerceNumbers(value)?.reduce((acc, cur, index) => (index === 0 ? cur : acc / cur), 0);
 }

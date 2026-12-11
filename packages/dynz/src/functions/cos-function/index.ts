@@ -44,6 +44,7 @@ export function cos<const T extends ParamaterValue<number> | number>(value: T): 
   };
 }
 
-export function cosFunction(value: ValueType | undefined): number {
-  return Math.cos((coerceNumber(value) * Math.PI) / 180);
+export function cosFunction(value: ValueType | undefined): number | undefined {
+  const degrees = coerceNumber(value);
+  return degrees === undefined ? undefined : Math.cos((degrees * Math.PI) / 180);
 }

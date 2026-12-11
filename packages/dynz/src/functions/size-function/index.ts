@@ -46,7 +46,7 @@ export function size<const T extends ParamaterValue | string>(value: T): SizeFun
   };
 }
 
-export function sizeFunction(value: ValueType | undefined): number {
+export function sizeFunction(value: ValueType | undefined): number | undefined {
   if (isString(value) || isArray(value)) {
     return value.length;
   }

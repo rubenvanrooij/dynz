@@ -42,6 +42,7 @@ export function atan<const T extends ParamaterValue<number> | number>(value: T):
   };
 }
 
-export function atanFunction(value: ValueType | undefined): number {
-  return (Math.atan(coerceNumber(value)) * 180) / Math.PI;
+export function atanFunction(value: ValueType | undefined): number | undefined {
+  const ratio = coerceNumber(value);
+  return ratio === undefined ? undefined : (Math.atan(ratio) * 180) / Math.PI;
 }
