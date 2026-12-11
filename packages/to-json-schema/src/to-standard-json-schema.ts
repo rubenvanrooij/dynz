@@ -15,6 +15,11 @@ import type { ConversionConfig, JsonSchema } from "./types";
  * structured-output "strict" modes (OpenAI, Anthropic) accept.
  * `config.unionKeyword` (default `"oneOf"`) controls whether schema-selection
  * unions use `oneOf` or `anyOf`.
+ *
+ * `required` / `included` predicates and `conditional` rules of object fields
+ * become `if` / `then` / `else` in the object's `allOf` when their predicates
+ * compare sibling fields with static values. Other conditions are reported
+ * and left out, and so are all conditions under `strict`.
  */
 export function toStandardJsonSchema<T extends Schema>(schema: T, config: ConversionConfig = {}): JsonSchema {
   const jsonSchema = convertSchema(schema, {

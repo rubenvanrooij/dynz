@@ -141,4 +141,9 @@ export interface ConversionContext {
   readonly mode: ConversionMode;
   readonly strict: boolean;
   readonly unionKeyword: UnionKeyword;
+  /**
+   * Whether the node is a field of an object. Its `required` / `included` predicates and
+   * `conditional` rules are then converted by that object, as `if` / `then` on the object.
+   */
+  readonly conditionsOnParent?: boolean;
 }

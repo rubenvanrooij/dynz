@@ -298,7 +298,10 @@ export function applyRule(
     }
 
     case "conditional": {
-      reportIssue(context, `"conditional" rule has no JSON Schema equivalent.`);
+      // On an object field, the object converts it to `if` / `then` (see convertFieldConditions).
+      if (!context.conditionsOnParent) {
+        reportIssue(context, `"conditional" rule is only converted on a field of an object.`);
+      }
       break;
     }
 
