@@ -1,5 +1,66 @@
 # dynz
 
+## 1.5.0
+
+### Minor Changes
+
+- 83a3afd: Add lowercase, uppercase and trim string transformer functions.
+- 295cca5: Add `string().isoDate(code?)` for calendar dates such as a birthdate. It passes only a `yyyy-MM-dd` string naming a day that exists (`"2024-02-29"`), and fails with code `iso_date` for days that don't exist (`"2023-02-31"`), other formats and date-times. The pattern is exported as `ISO_DATE_PATTERN`. `@dynz/to-json-schema` maps the rule to `format: "date"`.
+- e1376cf: Dates in a schema and in data are RFC 3339 strings, so a schema behaves the same before and after `serialize()`.
+  - New `parseDateTime(value)`: reads `2024-03-01` (midnight UTC) or a date-time with seconds and an offset (`2024-03-01T12:00:00Z`, `2024-03-01T13:00:00+01:00`). Returns `undefined` for anything else, including days and times that don't exist. The result doesn't depend on the runtime or the machine's time zone.
+  - A `date()` field accepts these strings without `coerce`. The validated value is still a `Date`. `coerce: true` also accepts epoch milliseconds.
+  - Builders store a `Date` as its `toISOString()` string: `v()`, rule parameters such as `.min(date)`, `age(date)`, the date functions, and `setDefault()` on `date()`, `object()`, `array()` and `discriminatedUnion()`.
+  - `gt`, `gte`, `lt` and `lte` compare Dates and RFC 3339 strings by instant. Before, a date string compared as `NaN`, so the predicate was always `false` after a JSON round-trip.
+  - `age()` accepts an RFC 3339 string, so it works after a JSON round-trip.
+
+  **BREAKING:** date strings are parsed strictly. Before, they went through `new Date(string)`.
+  - A date-time without an offset (`2024-03-01T12:00`) fails the type check, also with `coerce: true`. Before, it was read in the machine's local time zone. The same applies to `default` values and to stored rule parameters and static values: such a parameter now resolves to no value, so its rule is skipped.
+  - Other formats (`03/01/2024`, `Mar 1 2024`, `2024/03/01`) fail the type check.
+  - Days and times that don't exist (`2023-02-31`, `T24:00:00Z`) fail the type check instead of rolling over to another day.
+  - A static `Date` read from a built schema is now a string: `v(new Date(0)).value` is `"1970-01-01T00:00:00.000Z"`. Its TypeScript type is still `Date`.
+  - `size(new Date(...))` now returns the length of the stored string, as it already did after a JSON round-trip. Before, it returned epoch milliseconds in-process. `size(ref("dateField"))` still returns epoch milliseconds.
+
+- 11900ae: `coerce: true` follows a short, explicit list of conversions instead of JavaScript's `Number()` and truthiness rules, so empty or odd input is no longer silently turned into a valid value and other runtimes can coerce the same way.
+
+  | Target    | Converts                                                                                                  | Into                                             |
+  | --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `number`  | a string in JSON number syntax, after trimming spaces, tabs and line breaks (`"12"`, `" -1.5 "`, `"1e3"`) | that number                                      |
+  | `number`  | an empty or whitespace-only string                                                                        | no value, so `required` applies                  |
+  | `boolean` | exactly `"true"` / `"false"`                                                                              | `true` / `false`                                 |
+  | `boolean` | an empty string                                                                                           | no value, so `required` applies                  |
+  | `string`  | a number                                                                                                  | its shortest form, as in JSON (`12` → `"12"`)    |
+  | `string`  | a boolean                                                                                                 | `"true"` / `"false"`                             |
+  | `array`   | a string                                                                                                  | an array of its characters (Unicode code points) |
+
+  Rule parameters and referenced values use the same table, so `min: "5"` still works like `min: 5`. Dates are not part of this table: they follow RFC 3339, as described in the dates changeset.
+
+  **BREAKING:** input that was accepted before can now fail.
+  - An empty string for a required `number` fails with `required`. Before, it became `0` and passed.
+  - Hex, binary and octal strings (`"0x10"`), strings with a leading `+`, leading zeros or a bare `.` (`"+1"`, `"01"`, `".5"`), and booleans or arrays (`true`, `[5]`) are no longer converted to a number. They fail the type check.
+  - A `boolean` only accepts `"true"` and `"false"`. Other strings (`"0"`, `"no"`, `"FALSE"`) and numbers fail the type check. An empty string is no value.
+  - Non-string iterables such as a `Set` are no longer converted to an array.
+  - `dateAdd` converts its amount with the same table. An empty-string amount now gives no value; before, it counted as `0` and returned the date unchanged.
+
+- 4755fb9: `validate` takes the current time as an option, `now`, and a new `now()` function makes it available to rules. Checks relative to today are now plain data, without custom rules:
+
+  ```ts
+  birthdate: date()
+    .max(now(), "in_future")
+    .satisfies(gte(age(ref("birthdate")), 18), "too_young");
+  ```
+
+  `now` defaults to `new Date()`, read once per `validate` call, so every rule in one call sees the same moment, and so does the resource lookup `validate` runs first. `evaluateResources`, `getEnabledResources` and `isIncluded` take it as an optional last argument. Pass it to pin the time in tests, or to use one moment for a whole server request.
+
+  `age()` counts up to that `now`, and it now counts on the UTC calendar like the other date functions. Before, it used the machine's local time zone, so the same birth date could give a different age in the browser and on the server around a birthday. Someone born on `"2007-12-11"` now turns 18 at `2025-12-11T00:00:00Z` wherever the check runs.
+
+### Patch Changes
+
+- e9cf893: Rule error messages state what is wrong with the value instead of saying what it "should" be. For example, `min` now says `The value 5 for schema $.age is less than 18` instead of `… should be at least 18`. Changed: `min`, `max`, `min_length`, `max_length`, `min_entries`, `max_entries`, `min_size`, `max_size`, `includes` and `not_includes`. Error codes and validation results don't change; only code that matches on the message text needs updating.
+- 726a1d6: `in`, `nin` (not in) and the array form of the `includes` and `not_includes` rules now compare dates by instant, like `eq` and `equals` do. A date field now matches a list of dates whether its value is a `Date` or an RFC 3339 string, and before and after a JSON round-trip of the schema. Items of an `array(date())` are read as dates before `includes` / `not_includes` compares them, and when the array is the list of `in` / `nin` through `ref()`. Other values still compare by identity.
+- 3da6294: `setMutable(false)` no longer reports a change when only the order of object members differs.
+
+  The check now compares values structurally instead of comparing their `JSON.stringify` text: objects are equal when they have the same members with equal values in any order, arrays when they have equal elements in the same order, and values of a `date` field when they denote the same instant. The check follows the schema, so a date resubmitted in another RFC 3339 spelling (`2024-03-01` and `2024-03-01T00:00:00Z`), or as a string where the current value is a `Date`, is not a change; this works for dates inside objects, arrays and discriminated unions too. This also applies to the plain value of private fields. As before, members whose value is `undefined` are ignored and `NaN` equals `NaN`.
+
 ## 1.4.0
 
 ### Minor Changes

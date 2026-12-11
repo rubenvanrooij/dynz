@@ -1,5 +1,19 @@
 # @dynz/react-hook-form-resolver
 
+## 1.4.1
+
+### Patch Changes
+
+- Updated dependencies [e9cf893]
+- Updated dependencies [83a3afd]
+- Updated dependencies [726a1d6]
+- Updated dependencies [295cca5]
+- Updated dependencies [3da6294]
+- Updated dependencies [e1376cf]
+- Updated dependencies [11900ae]
+- Updated dependencies [4755fb9]
+  - dynz@1.5.0
+
 ## 1.4.0
 
 ### Minor Changes
