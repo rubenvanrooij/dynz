@@ -267,9 +267,11 @@ describe("dates as RFC 3339 strings", () => {
       excluded: array(date()).notIncludes(D("2024-06-16T00:00:00Z")),
       in: flag(isIn(ref("when"), v([D("2024-06-14T00:00:00Z"), D("2024-06-15T00:00:00Z")]))),
       nin: flag(isNotIn(ref("when"), v([D("2024-06-16T00:00:00Z")]))),
+      inRef: flag(isIn(D("2024-06-15T00:00:00Z"), ref("included"))),
+      ninRef: flag(isNotIn(D("2024-06-16T00:00:00Z"), ref("included"))),
     });
 
-    const flags = { in: true, nin: true };
+    const flags = { in: true, nin: true, inRef: true, ninRef: true };
     const schemas = [
       ["in-process", schema],
       ["after a round-trip", roundTrip(schema)],
@@ -304,6 +306,8 @@ describe("dates as RFC 3339 strings", () => {
               expect.objectContaining({ path: "$.excluded", code: "not_includes" }),
               expect.objectContaining({ path: "$.in", code: "included" }),
               expect.objectContaining({ path: "$.nin", code: "included" }),
+              expect.objectContaining({ path: "$.inRef", code: "included" }),
+              expect.objectContaining({ path: "$.ninRef", code: "included" }),
             ]),
           })
         );
