@@ -7,6 +7,7 @@ export * from "./email-rule";
 export * from "./equals-rule";
 export * from "./includes-rule";
 export * from "./is-numeric-rule";
+export * from "./iso-date-rule";
 export * from "./max-date-rule";
 export * from "./max-entries-rule";
 export * from "./max-length-rule";

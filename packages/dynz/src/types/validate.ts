@@ -8,6 +8,7 @@ import type {
   EqualsRuleErrorMessage,
   IncludesRuleErrorMessage,
   IsNumericRuleErrorMessage,
+  IsoDateRuleErrorMessage,
   MaxDateRuleErrorMessage,
   MaxEntriesRuleErrorMessage,
   MaxLengthRuleErrorMessage,
@@ -95,6 +96,7 @@ export type ErrorMessage =
   | IncludesRuleErrorMessage
   | NotIncludesRuleErrorMessage
   | IsNumericRuleErrorMessage
+  | IsoDateRuleErrorMessage
   | MaxDateRuleErrorMessage
   | MaxEntriesRuleErrorMessage
   | MaxLengthRuleErrorMessage
