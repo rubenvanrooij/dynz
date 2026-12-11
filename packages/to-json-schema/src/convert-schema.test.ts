@@ -67,10 +67,19 @@ describe("convertSchema", () => {
     warn.mockRestore();
   });
 
+  it("converts a file schema to a base64-encoded string", () => {
+    expect(convertSchema(file(), ctx)).toEqual({ type: "string", contentEncoding: "base64" });
+    expect(convertSchema(file(), { ...ctx, strict: true })).toEqual({ type: "string", contentEncoding: "base64" });
+  });
+
   it("converts a file schema with a static mime_type rule", () => {
     const schema = file().mimeType(v("image/png"));
 
-    expect(convertSchema(schema, ctx)).toEqual({ type: "string", contentMediaType: "image/png" });
+    expect(convertSchema(schema, ctx)).toEqual({
+      type: "string",
+      contentEncoding: "base64",
+      contentMediaType: "image/png",
+    });
   });
 
   it("converts an expression schema to an unconstrained schema", () => {
