@@ -44,6 +44,7 @@ export function ceil<const T extends ParamaterValue<number> | number>(value: T):
   };
 }
 
-export function ceilFunction(value: ValueType | undefined): number {
-  return Math.ceil(coerceNumber(value));
+export function ceilFunction(value: ValueType | undefined): number | undefined {
+  const n = coerceNumber(value);
+  return n === undefined ? undefined : Math.ceil(n);
 }

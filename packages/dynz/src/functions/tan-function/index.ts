@@ -40,6 +40,7 @@ export function tan<const T extends ParamaterValue<number> | number>(value: T): 
   };
 }
 
-export function tanFunction(value: ValueType | undefined): number {
-  return Math.tan((coerceNumber(value) * Math.PI) / 180);
+export function tanFunction(value: ValueType | undefined): number | undefined {
+  const degrees = coerceNumber(value);
+  return degrees === undefined ? undefined : Math.tan((degrees * Math.PI) / 180);
 }

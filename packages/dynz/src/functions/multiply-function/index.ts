@@ -1,6 +1,6 @@
 import { type ToParams, toParamaterValues } from "../../schemas";
 import type { ValueType } from "../../types";
-import { coerceNumber } from "../../utils";
+import { coerceNumbers } from "../../utils";
 import type { ParamaterValue } from "../types";
 
 export const multiplyFunctionType = "multiply";
@@ -45,7 +45,7 @@ export function multiply<const T extends (ParamaterValue<number> | number)[]>(
   };
 }
 
-export function multiplyFunction(value: Array<ValueType | undefined>): number {
+export function multiplyFunction(value: Array<ValueType | undefined>): number | undefined {
   if (!value?.length) return 0;
-  return value.reduce<number>((acc, cur) => acc * coerceNumber(cur), 1);
+  return coerceNumbers(value)?.reduce((acc, cur) => acc * cur, 1);
 }

@@ -1,6 +1,6 @@
 import { type ToParam, type ToParams, toParamaterValues } from "../../schemas";
 import type { ValueType } from "../../types";
-import { coerceNumber } from "../../utils";
+import { coerceNumbers } from "../../utils";
 import type { ParamaterValue } from "../types";
 
 export const sumFunctionType = "sum";
@@ -43,6 +43,6 @@ export function sum(...args: (ParamaterValue<number> | number | (ParamaterValue<
   return { type: sumFunctionType, value: toParamaterValues(args as (ParamaterValue<number> | number)[]) };
 }
 
-export function sumFunction(value: Array<ValueType | undefined>): number {
-  return value?.reduce<number>((acc, cur) => acc + coerceNumber(cur), 0);
+export function sumFunction(value: Array<ValueType | undefined>): number | undefined {
+  return coerceNumbers(value)?.reduce((acc, cur) => acc + cur, 0);
 }

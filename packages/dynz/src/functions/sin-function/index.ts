@@ -44,6 +44,7 @@ export function sin<const T extends ParamaterValue<number> | number>(value: T): 
   };
 }
 
-export function sinFunction(value: ValueType | undefined): number {
-  return Math.sin((coerceNumber(value) * Math.PI) / 180);
+export function sinFunction(value: ValueType | undefined): number | undefined {
+  const degrees = coerceNumber(value);
+  return degrees === undefined ? undefined : Math.sin((degrees * Math.PI) / 180);
 }
