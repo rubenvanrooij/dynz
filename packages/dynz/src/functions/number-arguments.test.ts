@@ -97,6 +97,7 @@ describe("math functions with an argument that is not a number", () => {
       ["a boolean", true],
       ["an object", { value: 1 }],
       ["nothing", undefined],
+      ["null", null],
     ])("has no value for %s", (_, value) => {
       expect(sizeFunction(asValue(value))).toBeUndefined();
     });
@@ -145,5 +146,16 @@ describe("rules and predicates over a function with a non-number argument", () =
 
     expect((await validate(conditional, undefined, { flag: "1" })).success).toBe(false);
     expect((await validate(conditional, undefined, { flag: "true" })).success).toBe(true);
+  });
+
+  it("gives true in eq when both sides have no value, as for two missing references", async () => {
+    const both = object({
+      a: string(),
+      b: string(),
+      note: string().setRequired(eq(sum(ref("a")), sum(ref("b")))),
+    });
+
+    expect((await validate(both, undefined, { a: "true", b: "x" })).success).toBe(false);
+    expect((await validate(both, undefined, { a: "1", b: "x" })).success).toBe(true);
   });
 });

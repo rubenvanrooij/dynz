@@ -11,3 +11,5 @@ When an argument isn't a number, the function has no value, as with a missing re
 - `ceil([1.5])` gave `2`, `floor([1.5])` gave `1`, `sum(true, 1)` gave `2`. Arrays and booleans are no longer read as numbers.
 - `ceil("")` gave `0` and `ceil("0x10")` gave `16`. Blank strings and hex, binary or octal strings are no longer read as numbers.
 - This applies to `ceil`, `floor`, `sum`, `sub`, `multiply`, `divide`, `size`, `sin`, `cos`, `tan` and `atan`, and to the arguments `min` and `max` skip.
+- `size(null)` gave `0`; it now has no value.
+- A function with a missing or non-number argument used to give `NaN`, so `eq` between two such results was `false`. Both now have no value, so `eq` gives `true`, as it already did for two missing references.
