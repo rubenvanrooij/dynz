@@ -147,7 +147,7 @@ describe("required predicates", () => {
     await expectAgreement(schema, [{}, { role: "member" }, { role: "admin" }, { role: "admin", promoCode: "x" }]);
   });
 
-  it("emits nothing for a field with a default, which meets required either way", () => {
+  it("emits nothing for a field with a default, which meets required either way", async () => {
     const withDefault = object({
       role: string().optional(),
       promoCode: string()
@@ -156,6 +156,11 @@ describe("required predicates", () => {
     });
 
     expect(toStandardJsonSchema(withDefault).allOf).toBeUndefined();
+    await expectAgreement(object({ ...withDefault.fields, n: number().max(1).optional() }), [
+      { role: "admin" },
+      { role: "admin", promoCode: "x" },
+      { role: "admin", n: 2 },
+    ]);
   });
 
   it("counts a predicate without a result as true, as dynz does", async () => {
@@ -343,6 +348,44 @@ describe("placement", () => {
       { shipping: { method: "post" } },
       { shipping: { method: "post", address: "x" } },
     ]);
+  });
+
+  it("doesn't require a field below an optional object, which dynz never requires there", async () => {
+    const schema = object({
+      shipping: object({
+        method: string(),
+        address: string().setRequired(eq(ref("method"), v("post"))),
+        note: string().setIncluded(eq(ref("method"), v("post"))),
+      }).optional(),
+    });
+
+    expect(toStandardJsonSchema(schema).properties?.shipping?.allOf).toEqual([
+      {
+        if: { properties: { method: { const: "post" } }, required: ["method"] },
+        else: { not: { required: ["note"] } },
+      },
+    ]);
+    await expectAgreement(schema, [
+      {},
+      { shipping: { method: "post" } },
+      { shipping: { method: "post", address: "x", note: "x" } },
+      { shipping: { method: "pickup", note: "x" } },
+    ]);
+  });
+
+  it("doesn't require a field in the objects of an optional array", async () => {
+    const schema = object({
+      items: array(
+        object({
+          kind: string(),
+          label: string().setRequired(eq(ref("kind"), v("named"))),
+        })
+      ).optional(),
+      count: number().max(1).optional(),
+    });
+
+    expect(toStandardJsonSchema(schema).properties?.items?.items?.allOf).toBeUndefined();
+    await expectAgreement(schema, [{ items: [{ kind: "named" }] }, { items: [{ kind: "plain" }] }, { count: 2 }]);
   });
 
   it("puts conditions on objects inside an array", async () => {

@@ -252,16 +252,13 @@ function convertComparison(
  * `and` and `or` are always `true` or `false`: a part without a result counts as `false`.
  */
 function convertCombination(type: "and" | "or", predicates: Predicate[], scope: PredicateScope): PredicateConversion {
-  const parts: PredicateSchema[] = [];
-  for (const predicate of predicates) {
-    const part = convertPredicate(predicate, scope);
-    if (!part.ok) {
-      return part;
-    }
-    parts.push(part.schema);
+  const parts = predicates.map((predicate) => convertPredicate(predicate, scope));
+  const failed = parts.find((part) => !part.ok);
+  if (failed) {
+    return failed;
   }
 
-  const matching = parts.map((part) => part.whenTrue);
+  const matching = parts.flatMap((part) => (part.ok ? [part.schema.whenTrue] : []));
   const whenTrue: JsonSchema =
     matching.length === 1 ? (matching[0] as JsonSchema) : type === "and" ? { allOf: matching } : { anyOf: matching };
 

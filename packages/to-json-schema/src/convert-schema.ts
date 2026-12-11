@@ -113,13 +113,19 @@ function convertObjectFields(
   const required: string[] = [];
   const conditions: JsonSchema[] = [];
   const scope: PredicateScope = { fields, objectPath: context.path };
+  const requiredHere = context.ancestorsRequired !== false;
 
   for (const [key, fieldSchema] of Object.entries(fields)) {
     if (shouldOmitField(fieldSchema, context)) {
       continue;
     }
 
-    const fieldContext: ConversionContext = { ...context, path: `${context.path}.${key}`, conditionsOnParent: true };
+    const fieldContext: ConversionContext = {
+      ...context,
+      path: `${context.path}.${key}`,
+      conditionsOnParent: true,
+      ancestorsRequired: requiredHere && (fieldSchema.required === undefined || fieldSchema.required === true),
+    };
     const propertySchema = convertSchema(fieldSchema, fieldContext);
     const mandatory = isMandatory(fieldSchema);
 
@@ -128,11 +134,17 @@ function convertObjectFields(
       required.push(key);
     }
 
-    conditions.push(...convertFieldConditions(key, fieldSchema, scope, fieldContext));
+    conditions.push(...convertFieldConditions(key, fieldSchema, { ...scope, requiredHere }, fieldContext));
   }
 
   return { properties, required, conditions };
 }
+
+/**
+ * The siblings of a field, and whether the object holding them and all its ancestors are
+ * required, so that dynz can require the field at all.
+ */
+type FieldScope = PredicateScope & { requiredHere: boolean };
 
 function isPredicate(value: boolean | Predicate | undefined): value is Predicate {
   return typeof value === "object";
@@ -146,7 +158,7 @@ function isPredicate(value: boolean | Predicate | undefined): value is Predicate
 function convertFieldConditions(
   key: string,
   schema: Schema,
-  scope: PredicateScope,
+  scope: FieldScope,
   context: ConversionContext
 ): JsonSchema[] {
   const hasConditions =
@@ -181,7 +193,7 @@ function convertFieldConditions(
 function convertPresenceCondition(
   key: string,
   schema: Schema,
-  scope: PredicateScope,
+  scope: FieldScope,
   context: ConversionContext
 ): JsonSchema | undefined {
   const requiredWhenIncluded = convertRequiredCondition(key, schema, scope, context);
@@ -207,11 +219,13 @@ function convertPresenceCondition(
 function convertRequiredCondition(
   key: string,
   schema: Schema,
-  scope: PredicateScope,
+  scope: FieldScope,
   context: ConversionContext
 ): JsonSchema | undefined {
-  // A default fills in a missing value, so `required` is met either way.
-  if ("default" in schema && schema.default !== undefined) {
+  // A default fills in a missing value, so `required` is met either way. Below an optional
+  // object or array, dynz never requires a field (its `required` check walks every ancestor),
+  // so requiring it here would reject payloads that validate() accepts.
+  if (("default" in schema && schema.default !== undefined) || !scope.requiredHere) {
     return undefined;
   }
 
@@ -476,7 +490,14 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     case SchemaType.ARRAY: {
       const jsonSchema: JsonSchema = {
         type: "array",
-        items: convertSchema(schema.schema, { ...context, path: `${context.path}.[]`, conditionsOnParent: false }),
+        items: convertSchema(schema.schema, {
+          ...context,
+          path: `${context.path}.[]`,
+          conditionsOnParent: false,
+          ancestorsRequired:
+            context.ancestorsRequired !== false &&
+            (schema.schema.required === undefined || schema.schema.required === true),
+        }),
       };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
