@@ -191,7 +191,7 @@ export type Context<T extends Schema = Schema> = {
   /** States of the looked-up resources; resource references resolve against these. */
   resources?: ResourceStates | undefined;
   /** The current time for `age()` and `now()`: `ValidateOptions.now`, or the clock when `validate` started. */
-  now: Date;
+  now?: Date | undefined;
 };
 
 export type ResolveContext<T extends Schema = Schema, A = unknown> = {

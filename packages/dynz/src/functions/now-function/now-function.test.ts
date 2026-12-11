@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getConditionDependencies } from "../../conditions/get-condition-dependencies";
 import { ref } from "../../reference";
-import { boolean, date, object } from "../../schemas";
+import { resource } from "../../resource";
+import { boolean, date, object, string } from "../../schemas";
 import { serialize } from "../../serialize";
 import type { Schema } from "../../types";
 import { validate } from "../../validate";
 import { age } from "../age-function";
 import { v } from "../builders";
 import { dateAdd } from "../date-add-function";
+import { lt } from "../lower-than-function";
 import { lte } from "../lower-than-or-equal-function";
 import { resolve } from "../resolve";
 import { startOf } from "../start-of-function";
@@ -106,6 +108,29 @@ describe("validate with now", () => {
       });
     });
   }
+
+  it("uses the same now to look up resources", async () => {
+    // Born 2007-12-11: a minor on the pinned day, an adult by the real clock.
+    const minor = lt(age(ref("$.birthDate")), v(18));
+    const withResources = object({
+      birthDate: date(),
+      school: string(),
+      guardian: object({ id: string() })
+        .optional()
+        .setIncluded(minor)
+        .setResources({ guardianRecord: resource({ key: ref("id"), outcomes: ["found"] }) }),
+    }).setResources({ schoolRecord: resource({ key: ref("school"), enabled: minor, outcomes: ["found"] }) });
+
+    const found = vi.fn(async (_key: unknown) => ({ outcome: "found" as const }));
+    await validate(
+      withResources,
+      undefined,
+      { birthDate: "2007-12-11", school: "s1", guardian: { id: "g1" } },
+      { now: moment, resolvers: { schoolRecord: found, guardianRecord: found } }
+    );
+
+    expect(found.mock.calls.map(([key]) => key).sort()).toEqual(["g1", "s1"]);
+  });
 
   it("uses the clock without the option", async () => {
     expect(await validate(schema, undefined, { birthDate: "2000-01-01", adult: true })).toEqual(
