@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyRule } from "./convert-rules";
 import type { ConversionContext, JsonSchema } from "./types";
 
-const ctx: ConversionContext = { errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
+const ctx: ConversionContext = { path: "$", errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
 
 describe("applyRule", () => {
   it("maps min/max to minimum/maximum", () => {

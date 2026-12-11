@@ -131,6 +131,12 @@ export interface ConversionConfig {
 }
 
 export interface ConversionContext {
+  /**
+   * The path of the schema node being converted, in dynz notation (`$`,
+   * `$.user.name`, `$.tags.[]`), so it works with `findSchemaByPath()` and
+   * matches the paths in `validate()` errors. Prefixed to every reported issue.
+   */
+  readonly path: string;
   readonly errorMode: ErrorMode;
   readonly mode: ConversionMode;
   readonly strict: boolean;

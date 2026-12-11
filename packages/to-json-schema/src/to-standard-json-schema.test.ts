@@ -73,6 +73,50 @@ describe("toStandardJsonSchema", () => {
     expect(() => toStandardJsonSchema(schema, { errorMode: "throw" })).toThrow();
   });
 
+  it("prefixes each warning with the path of the field it's about", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const schema = object({
+      travel: object({ kilometers: number().min(ref("$.policy.minKilometers")) }),
+      extras: array(number().min(ref("$.policy.minExtra"))),
+    });
+
+    toStandardJsonSchema(schema);
+
+    expect(warn.mock.calls).toEqual([
+      [
+        `[@dynz/to-json-schema] $.travel.kilometers: "min" rule with a non-static value cannot be converted to JSON Schema.`,
+      ],
+      [`[@dynz/to-json-schema] $.extras.[]: "min" rule with a non-static value cannot be converted to JSON Schema.`],
+    ]);
+    warn.mockRestore();
+  });
+
+  it("uses $ as the path for an issue on the root schema", () => {
+    const schema = string().min(ref("minLength"));
+
+    expect(() => toStandardJsonSchema(schema, { errorMode: "throw" })).toThrow(
+      `$: "min_length" rule with a non-static value cannot be converted to JSON Schema.`
+    );
+  });
+
+  it("includes the path in the error message when errorMode is 'throw'", () => {
+    const schema = object({ extras: array(number().min(ref("$.policy.minExtra"))) });
+
+    expect(() => toStandardJsonSchema(schema, { errorMode: "throw" })).toThrow(
+      `$.extras.[]: "min" rule with a non-static value cannot be converted to JSON Schema.`
+    );
+  });
+
+  it("derives the path of a discriminated-union member field from the union's path", () => {
+    const schema = object({
+      payment: discriminatedUnion("kind", [{ kind: "card", number: string().min(ref("$.policy.minLength")) }]),
+    });
+
+    expect(() => toStandardJsonSchema(schema, { errorMode: "throw" })).toThrow(
+      `$.payment.number: "min_length" rule with a non-static value cannot be converted to JSON Schema.`
+    );
+  });
+
   it("defaults to mode 'input', omitting expression fields", () => {
     const schema = object({
       name: string(),
