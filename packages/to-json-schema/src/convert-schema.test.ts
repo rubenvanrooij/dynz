@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import { convertSchema } from "./convert-schema";
 import type { ConversionContext } from "./types";
 
-const ctx: ConversionContext = { errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
+const ctx: ConversionContext = { path: "$", errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
 
 describe("convertSchema", () => {
   it("converts primitive schemas", () => {

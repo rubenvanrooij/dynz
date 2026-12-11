@@ -116,7 +116,7 @@ function convertObjectFields(
       continue;
     }
 
-    const propertySchema = convertSchema(fieldSchema, context);
+    const propertySchema = convertSchema(fieldSchema, { ...context, path: `${context.path}.${key}` });
     const mandatory = isMandatory(fieldSchema);
 
     properties[key] = context.strict && !mandatory ? withNullable(propertySchema) : propertySchema;
@@ -286,7 +286,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     case SchemaType.ARRAY: {
       const jsonSchema: JsonSchema = {
         type: "array",
-        items: convertSchema(schema.schema, context),
+        items: convertSchema(schema.schema, { ...context, path: `${context.path}.[]` }),
       };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;

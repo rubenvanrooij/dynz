@@ -18,6 +18,7 @@ import type { ConversionConfig, JsonSchema } from "./types";
  */
 export function toStandardJsonSchema<T extends Schema>(schema: T, config: ConversionConfig = {}): JsonSchema {
   const jsonSchema = convertSchema(schema, {
+    path: "$",
     errorMode: config.errorMode ?? "warn",
     mode: config.mode ?? "input",
     strict: config.strict ?? false,
