@@ -1,7 +1,7 @@
 // import type { Reference } from "../reference";
 import type { Reference } from "../reference";
 import type { ResourceReference } from "../resource";
-import type { ValueType } from "../types";
+import type { Serialized, ValueType } from "../types";
 import type { Predicate } from "./predicate-types";
 import type { Transformer } from "./transformer-types";
 
@@ -44,7 +44,11 @@ import type { Transformer } from "./transformer-types";
  */
 export type Static<T extends ValueType = ValueType> = {
   type: "st";
-  value: T;
+  /**
+   * The value. `v()` stores it in its serialized form (a `Date` as its RFC 3339 string); a schema
+   * written by hand may still hold a `Date`. `T` is the kind of value it stands for.
+   */
+  value: T | Serialized<T>;
 };
 
 /**

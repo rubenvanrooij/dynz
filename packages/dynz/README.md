@@ -243,6 +243,17 @@ const contractSchema = d.object({
 
 Units are `"day" | "month" | "year"` (the first/last-day checks take `"month" | "year"`). Adding months clamps to the end of shorter months (Jan 31st + 1 month = Feb 28th/29th).
 
+#### Dates as strings
+
+In JSON, a date is an [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) string. dynz reads two forms:
+
+- a date only, `"2024-03-01"`, meaning midnight UTC;
+- a date-time with seconds and an offset, `"2024-03-01T12:00:00Z"` or `"2024-03-01T13:00:00+01:00"`.
+
+A `date()` field accepts these strings without `coerce` and gives you a `Date` in `values`. `coerce: true` also accepts epoch milliseconds. Anything else fails with a `type` error: a date-time without an offset (`"2024-03-01T12:00"`, whose instant depends on the machine's time zone), other formats (`"03/01/2024"`), and days or times that don't exist (`"2023-02-31"`, `"T24:00:00Z"`).
+
+Builders store a `Date` in its string form (`v(new Date(...))`, `.min(new Date(...))`, `.setDefault(new Date(...))`), so a schema behaves the same before and after `serialize()`. Rules, functions and the comparison predicates (`gt`, `gte`, `lt`, `lte`, `eq`) read the strings back as dates.
+
 ### Mutability Controls
 
 Control when fields can be modified based on conditions:
@@ -396,9 +407,9 @@ missing entirely or just doesn't happen to include that field — give the field
 into a partially-submitted object; it only ever describes what happens when the parent
 itself is missing.
 
-A `Date` nested inside a default — at any depth — survives a schema that's gone through
-`serialize()` and `JSON.parse()` (e.g. shipped to a browser as JSON and validated there);
-it's coerced back into a real `Date` wherever it's used.
+A `Date` nested inside a default, at any depth, is stored as an RFC 3339 string (see
+[Dates as strings](#dates-as-strings)) and read back as a `Date` wherever it's used, so the
+default works the same before and after `serialize()`.
 
 #### Discriminated union defaults
 

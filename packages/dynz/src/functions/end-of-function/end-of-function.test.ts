@@ -5,7 +5,7 @@ describe("endOf function", () => {
   it("builds a serializable node with a static unit", () => {
     expect(endOf(new Date("2026-03-20T00:00:00Z"), "year")).toEqual({
       type: "end_of",
-      value: { type: "st", value: new Date("2026-03-20T00:00:00Z") },
+      value: { type: "st", value: "2026-03-20T00:00:00.000Z" },
       unit: "year",
     });
   });

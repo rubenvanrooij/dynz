@@ -11,8 +11,9 @@ import {
   type Rule,
   type SatisfiesRule,
 } from "../../rules";
-import type { JsonRecord, SchemaMeta, SchemaValuesInternal } from "../../types";
+import type { JsonRecord, SchemaMeta, SchemaValuesInternal, Serialized } from "../../types";
 import { type Schema, SchemaType } from "../../types";
+import { serializeDates } from "../../utils/serialize-dates";
 import { type ToParam, toParamaterValue } from "../shared";
 
 /**
@@ -131,7 +132,7 @@ export type ObjectFluent<TFields extends Record<string, Schema>, TRules extends 
      */
     setDefault: <V extends ObjectDefaultValue<TFields>>(
       value: V
-    ) => ObjectFluent<TFields, TRules, TProps & { default: V }>;
+    ) => ObjectFluent<TFields, TRules, TProps & { default: Serialized<V> }>;
     /** Attaches UI metadata for form rendering. @param config - UI configuration object */
     setUi: <TUI extends JsonRecord>(config: TUI) => ObjectFluent<TFields, TRules, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => ObjectFluent<TFields, TRules, TProps & { meta: M }>;
@@ -206,7 +207,7 @@ function createFluent<TFields extends Record<string, Schema>, TRules extends Rul
     setIncluded: <P extends boolean | Predicate>(value: P) => setProp("included", value),
     setPrivate: <P extends boolean>(value: P) => setProp("private", value),
     setResources: <R extends Record<string, Resource>>(resources: R) => setProp("resources", resources),
-    setDefault: <V extends ObjectDefaultValue<TFields>>(value: V) => setProp("default", value),
+    setDefault: <V extends ObjectDefaultValue<TFields>>(value: V) => setProp("default", serializeDates(value)),
     setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),

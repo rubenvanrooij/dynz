@@ -5,5 +5,6 @@ export * from "./find-schema-by-path";
 export * from "./get-nested";
 export * from "./i-regexp";
 export * from "./is-equal-value";
+export * from "./parse-date-time";
 export * from "./path";
 export * from "./with-default";

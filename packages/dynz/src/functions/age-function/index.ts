@@ -1,5 +1,6 @@
 import type { ToParam } from "../../schemas";
 import type { ValueType } from "../../types";
+import { toDate } from "../../utils/date-utils";
 import { isDate } from "../../validate/validate-type";
 import { val } from "../builders";
 import type { ParamaterValue } from "../types";
@@ -61,9 +62,6 @@ function getAge(birthDate: Date) {
 }
 
 export function ageFunction(value: ValueType | undefined) {
-  if (isDate(value)) {
-    return getAge(value);
-  }
-
-  return NaN;
+  const date = toDate(value);
+  return date ? getAge(date) : undefined;
 }

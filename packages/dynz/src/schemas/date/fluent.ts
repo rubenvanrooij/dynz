@@ -25,6 +25,7 @@ import {
 import type { JsonRecord, SchemaMeta } from "../../types";
 import { SchemaType } from "../../types";
 import type { DateUnit } from "../../utils/date-utils";
+import { serializeDates } from "../../utils/serialize-dates";
 import { type ToParam, toParamaterValue } from "../shared";
 
 // ---------------------------------------------------------------------------
@@ -160,13 +161,13 @@ export type DateFluent<TRules extends Rule[], TProps> = {
      * The default satisfies `required`, is validated against the field's own rules just
      * like a supplied value would be, and appears in the validated output. A `ref()` to
      * this field from elsewhere in the schema resolves to the default too, when the
-     * field itself is empty — including once this schema has been through
-     * `serialize()` and `JSON.parse()`, at which point the default is an ISO string; it
-     * is coerced back into a `Date` wherever it's used.
+     * field itself is empty. The default is stored as its RFC 3339 string
+     * (`toISOString()`), the same before and after `serialize()`, and read back as a
+     * `Date` wherever it's used.
      *
      * @param value - Default Date value
      */
-    setDefault: (value: Date) => DateFluent<TRules, TProps & { default: Date }>;
+    setDefault: (value: Date) => DateFluent<TRules, TProps & { default: string }>;
     /** Attaches UI metadata for form rendering. @param config - UI configuration object */
     setUi: <TUI extends JsonRecord>(config: TUI) => DateFluent<TRules, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => DateFluent<TRules, TProps & { meta: M }>;
@@ -249,7 +250,7 @@ function createFluent<TRules extends Rule[], TProps>(rules: TRules, props: TProp
     setIncluded: <P extends boolean | Predicate>(value: P) => setProp("included", value),
     setPrivate: <P extends boolean>(value: P) => setProp("private", value),
     setCoerce: <P extends boolean>(value: P) => setProp("coerce", value),
-    setDefault: (value: Date) => setProp("default", value),
+    setDefault: (value: Date) => setProp("default", serializeDates(value)),
     setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
