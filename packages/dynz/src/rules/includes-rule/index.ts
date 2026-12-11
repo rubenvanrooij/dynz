@@ -65,6 +65,6 @@ export const includesRule: RuleFn<
     : {
         code: "includes",
         includes: expected,
-        message: `The value ${value} for schema ${path} should include ${expected}`,
+        message: `The value ${value} for schema ${path} does not include ${expected}`,
       };
 };

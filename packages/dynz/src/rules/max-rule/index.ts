@@ -73,6 +73,6 @@ export const maxRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, MaxRu
     : {
         code: "max",
         max,
-        message: `The value ${value} for schema ${path} should have a maximum of ${max}`,
+        message: `The value ${value} for schema ${path} is greater than ${max}`,
       };
 };

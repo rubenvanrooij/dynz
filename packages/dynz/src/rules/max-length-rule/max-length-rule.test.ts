@@ -68,7 +68,7 @@ describe("maxLengthRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_length");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have a maximum length of");
+    expect(result?.message).toContain("is longer than the maximum length of");
   });
 
   it("should return undefined when resolved max is undefined", () => {
@@ -111,7 +111,7 @@ describe("maxLengthRule validator", () => {
     });
 
     expect(result?.message).toContain("$.username");
-    expect(result?.message).toContain("should have a maximum length of 8");
+    expect(result?.message).toContain("is longer than the maximum length of 8");
     expect(result?.code).toBe("max_length");
   });
 

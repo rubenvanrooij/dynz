@@ -43,6 +43,6 @@ export const maxSizeRule: RuleFn<
     : {
         code: "max_size",
         max,
-        message: `The value ${value} for schema ${path} should have a maximum size of ${max}`,
+        message: `The value ${value} for schema ${path} is larger than ${max} bytes`,
       };
 };

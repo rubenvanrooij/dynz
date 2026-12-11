@@ -85,7 +85,7 @@ describe("maxEntriesRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_entries");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have a maximum of 2 entries");
+    expect(result?.message).toContain("has more than 2 entries");
     expect(result?.max).toBe(2);
   });
 
@@ -117,7 +117,7 @@ describe("maxEntriesRule validator", () => {
     });
 
     expect(result?.message).toContain("$.userProfile");
-    expect(result?.message).toContain("should have a maximum of 1 entries");
+    expect(result?.message).toContain("has more than 1 entries");
     expect(result?.code).toBe("max_entries");
     expect(result?.max).toBe(1);
   });
@@ -151,7 +151,7 @@ describe("maxEntriesRule validator", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_entries");
-    expect(result?.message).toContain("should have a maximum of 0 entries");
+    expect(result?.message).toContain("has more than 0 entries");
   });
 
   it("should return undefined when zero maximum and empty object", () => {
@@ -204,7 +204,7 @@ describe("maxEntriesRule validator", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("max_entries");
-    expect(result?.message).toContain("should have a maximum of 5 entries");
+    expect(result?.message).toContain("has more than 5 entries");
   });
 
   it("should handle single entry object at limit", () => {

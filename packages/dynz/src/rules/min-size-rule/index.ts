@@ -43,6 +43,6 @@ export const minSizeRule: RuleFn<
     : {
         code: "min_size",
         min: min,
-        message: `The value ${value} for schema ${path} should have at least a size of ${min}`,
+        message: `The value ${value} for schema ${path} is smaller than ${min} bytes`,
       };
 };

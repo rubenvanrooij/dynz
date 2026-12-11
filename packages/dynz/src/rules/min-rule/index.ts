@@ -73,6 +73,6 @@ export const minRule: RuleFn<Schema, Extract<ExtractResolvedRules<Schema>, MinRu
     : {
         code: "min",
         min,
-        message: `The value ${value} for schema ${path} should be at least ${min}`,
+        message: `The value ${value} for schema ${path} is less than ${min}`,
       };
 };

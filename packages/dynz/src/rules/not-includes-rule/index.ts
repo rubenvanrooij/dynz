@@ -65,6 +65,6 @@ export const notIncludesRule: RuleFn<
     : {
         code: "not_includes",
         notIncludes: expected,
-        message: `The value ${value} for schema ${path} should not include ${expected}`,
+        message: `The value ${value} for schema ${path} includes ${expected}`,
       };
 };
