@@ -130,6 +130,7 @@ export function getNested<T extends Schema>(
     ? null
     : {
         schema: result.schema,
-        value: coerceSchema(result.schema, result.value),
+        // coercion or `blankAsAbsent` can turn the value into no value, so the default applies again
+        value: withDefault(result.schema, coerceSchema(result.schema, result.value)),
       };
 }

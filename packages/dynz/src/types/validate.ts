@@ -160,6 +160,14 @@ export type ValidateOptions<TCustomRuleMap extends CustomRuleMap = CustomRuleMap
    * the outcomes. Without resolvers, resource references resolve to `undefined`.
    */
   resolvers?: ResourceResolvers | undefined;
+
+  /**
+   * Treat an empty or whitespace-only string as no value on every string field, so `default` and
+   * `required` apply. A field's own `blankAsAbsent` takes precedence. Only applies to the value
+   * being validated; a `ref()` to another field follows that field's own `blankAsAbsent`.
+   * Defaults to `false`.
+   */
+  blankAsAbsent?: boolean | undefined;
 };
 
 export type Context<T extends Schema = Schema> = {

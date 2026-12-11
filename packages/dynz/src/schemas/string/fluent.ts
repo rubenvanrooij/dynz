@@ -185,6 +185,19 @@ export type StrFluent<TRules extends Rule[], TProps> = {
     /** Enables automatic type coercion. @param value - Boolean flag */
     setCoerce: <P extends boolean>(value: P) => StrFluent<TRules, TProps & { coerce: P }>;
     /**
+     * Strips leading and trailing whitespace (space, tab, line breaks) before the rules run.
+     * The trimmed value is what `ref()` sees and what ends up in the validated output.
+     * @param value - Boolean flag (defaults to `true`)
+     */
+    setTrim: <P extends boolean = true>(value?: P) => StrFluent<TRules, TProps & { trim: P }>;
+    /**
+     * Treats an empty or whitespace-only string as no value, so `default` and `required` apply
+     * (an optional field left blank passes, a required one fails with `required`).
+     * Overrides `ValidateOptions.blankAsAbsent` for this field.
+     * @param value - Boolean flag (defaults to `true`)
+     */
+    setBlankAsAbsent: <P extends boolean = true>(value?: P) => StrFluent<TRules, TProps & { blankAsAbsent: P }>;
+    /**
      * Sets a default value used whenever the field is left empty.
      *
      * The default satisfies `required`, is validated against the field's own rules just
@@ -295,6 +308,8 @@ function createFluent<TRules extends Rule[], TProps>(rules: TRules, props: TProp
     setIncluded: <P extends boolean | Predicate>(value: P) => setProp("included", value),
     setPrivate: <P extends boolean>(value: P) => setProp("private", value),
     setCoerce: <P extends boolean>(value: P) => setProp("coerce", value),
+    setTrim: <P extends boolean = true>(value: P = true as P) => setProp("trim", value),
+    setBlankAsAbsent: <P extends boolean = true>(value: P = true as P) => setProp("blankAsAbsent", value),
     setDefault: (value: string) => setProp("default", value),
     setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),

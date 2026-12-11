@@ -21,6 +21,10 @@ import type { ConversionContext } from "./types";
 const ctx: ConversionContext = { errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
 
 describe("convertSchema", () => {
+  it("leaves trim and blankAsAbsent out: JSON Schema can't express them", () => {
+    expect(convertSchema(string().setTrim().setBlankAsAbsent().min(1), ctx)).toEqual({ type: "string", minLength: 1 });
+  });
+
   it("converts primitive schemas", () => {
     expect(convertSchema(string(), ctx)).toEqual({ type: "string" });
     expect(convertSchema(number(), ctx)).toEqual({ type: "number" });

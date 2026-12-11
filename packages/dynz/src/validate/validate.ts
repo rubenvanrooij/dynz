@@ -98,7 +98,14 @@ export async function _validate<T extends Schema>(
   // `required`, type checks, rules, and output — not just other fields' references
   // (see `withDefault`). Mutability check below still uses raw `values.current`/`new`
   // to distinguish "resubmitted same value" from "value was masked".
-  const newValue = coerceSchema(schema, withDefault(schema, getValue(schema, path, values.new)));
+  // Coercion, trimming and `blankAsAbsent` can turn input into no value (`""` on a coerced number,
+  // a blank string), so the default is applied again afterwards.
+  const newValue = withDefault(
+    schema,
+    coerceSchema(schema, withDefault(schema, getValue(schema, path, values.new)), {
+      blankAsAbsent: context.validateOptions.blankAsAbsent,
+    })
+  );
   const currentValue = withDefault(schema, getValue(schema, path, values.current));
 
   /**

@@ -1150,6 +1150,12 @@ describe("validate with coerce: true", () => {
     expect(result).toEqual({ success: true, values: undefined });
   });
 
+  it("falls back to the default for an empty string", async () => {
+    const result = await validate({ ...coercedNumber, default: 7 }, undefined, "");
+
+    expect(result).toEqual({ success: true, values: 7 });
+  });
+
   it("accepts a trimmed JSON number string", async () => {
     const result = await validate(coercedNumber, undefined, " -1.5 ");
 
@@ -1196,5 +1202,92 @@ describe("validate with coerce: true", () => {
     if (!result.success) {
       expect(result.errors[0]?.code).toBe("min");
     }
+  });
+});
+
+describe("validate with trim and blankAsAbsent", () => {
+  it("trims before the rules run and returns the trimmed value", async () => {
+    const result = await validate(string().setTrim().email(), undefined, " fatima@example.com ");
+
+    expect(result).toEqual({ success: true, values: "fatima@example.com" });
+  });
+
+  it("fails an untrimmed email without trim", async () => {
+    const result = await validate(string().email(), undefined, " fatima@example.com ");
+
+    expect(result.success).toBe(false);
+  });
+
+  it("fails min(1) on a whitespace-only name when trimmed", async () => {
+    const result = await validate(string().setTrim().min(1), undefined, "   ");
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors[0]?.code).toBe("min_length");
+    }
+  });
+
+  it("fails a required field with a required error for a blank string when blankAsAbsent", async () => {
+    const result = await validate(string().setBlankAsAbsent().min(1), undefined, "   ");
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]?.code).toBe(ErrorCode.REQRUIED);
+    }
+  });
+
+  it("accepts an empty optional field as absent instead of failing its pattern", async () => {
+    const schema = object({ zip: string().optional().setBlankAsAbsent().pattern("[0-9]{4}") });
+
+    expect(await validate(schema, undefined, { zip: "" })).toEqual({ success: true, values: { zip: undefined } });
+  });
+
+  it("still fails the pattern for an empty optional field without blankAsAbsent", async () => {
+    const schema = object({ zip: string().optional().pattern("[0-9]{4}") });
+
+    expect((await validate(schema, undefined, { zip: "" })).success).toBe(false);
+  });
+
+  it("uses the default for a blank string when blankAsAbsent", async () => {
+    const result = await validate(string().setBlankAsAbsent().setDefault("NL"), undefined, " ");
+
+    expect(result).toEqual({ success: true, values: "NL" });
+  });
+
+  it("applies ValidateOptions.blankAsAbsent to every string field", async () => {
+    const schema = object({ name: string(), nickname: string().optional().min(2) });
+
+    const result = await validate(schema, undefined, { name: "", nickname: " " }, { blankAsAbsent: true });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.map((error) => [error.path, error.code])).toEqual([["$.name", ErrorCode.REQRUIED]]);
+    }
+  });
+
+  it("lets a field's blankAsAbsent: false override ValidateOptions.blankAsAbsent", async () => {
+    const schema = object({ note: string().setBlankAsAbsent(false) });
+
+    const result = await validate(schema, undefined, { note: "" }, { blankAsAbsent: true });
+
+    expect(result).toEqual({ success: true, values: { note: "" } });
+  });
+
+  it("resolves a ref() to the trimmed value", async () => {
+    const schema = object({
+      code: string().setTrim(),
+      confirm: string().equals(ref("code")),
+    });
+
+    const result = await validate(schema, undefined, { code: " abc ", confirm: "abc" });
+
+    expect(result).toEqual({ success: true, values: { code: "abc", confirm: "abc" } });
+  });
+
+  it("trims a private string", async () => {
+    const result = await validate(string().setPrivate(true).setTrim(), undefined, plain(" secret "));
+
+    expect(result).toEqual({ success: true, values: "secret" });
   });
 });

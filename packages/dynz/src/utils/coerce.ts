@@ -1,21 +1,42 @@
 import { type Schema, SchemaType } from "../types";
 import { isBoolean, isNumber, isString } from "../validate/validate-type";
 import { parseDateTime } from "./parse-date-time";
+import { isBlank, trimAsciiWhitespace } from "./trim";
+
+export type CoerceSchemaOptions = {
+  /**
+   * Treat a blank string as no value on string fields that don't set `blankAsAbsent` themselves.
+   * See `ValidateOptions.blankAsAbsent`.
+   */
+  blankAsAbsent?: boolean | undefined;
+};
 
 /**
- * Applies `coerce` when the schema has `coerce: true`; otherwise returns the value unchanged.
+ * Normalizes input for a schema before it is validated:
+ *
+ * 1. `coerce` when the schema has `coerce: true` (see {@link coerce});
+ * 2. for a string schema, `trim: true` strips surrounding whitespace (see {@link trimAsciiWhitespace});
+ * 3. for a string schema, `blankAsAbsent: true` turns an empty or whitespace-only string into
+ *    no value (`undefined`), so the field's `default` and `required` apply.
+ *
+ * Other values are returned unchanged.
  */
-export function coerceSchema<T extends Schema>(schema: T, value: unknown): unknown {
+export function coerceSchema<T extends Schema>(schema: T, value: unknown, options: CoerceSchemaOptions = {}): unknown {
   // An RFC 3339 string is how a date travels as JSON, so a date field reads it without `coerce`.
   if (schema.type === SchemaType.DATE && isString(value)) {
     return parseDateTime(value) ?? value;
   }
 
-  if (!("coerce" in schema && schema.coerce === true)) {
-    return value;
+  const coerced = "coerce" in schema && schema.coerce === true ? coerce(schema.type, value) : value;
+
+  if (schema.type !== SchemaType.STRING || !isString(coerced)) {
+    return coerced;
   }
 
-  return coerce(schema.type, value);
+  const trimmed = schema.trim === true ? trimAsciiWhitespace(coerced) : coerced;
+  const blankAsAbsent = schema.blankAsAbsent ?? options.blankAsAbsent ?? false;
+
+  return blankAsAbsent && isBlank(trimmed) ? undefined : trimmed;
 }
 
 /**

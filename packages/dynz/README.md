@@ -736,6 +736,11 @@ All schemas:
 - `.setCoerce(value)` - Enable automatic type coercion (see [Coercion](#coercion))
 - `.setDefault(value)` - Set default value
 
+String schemas:
+
+- `.setTrim(value?)` - Strip surrounding whitespace before the rules run (see [Trimming and blank strings](#trimming-and-blank-strings))
+- `.setBlankAsAbsent(value?)` - Treat an empty or whitespace-only string as no value
+
 ### Coercion
 
 With `.setCoerce(true)`, input is converted before validation using only these conversions. Anything else is left as it is and fails the type check. `null` and absent values are never converted.
@@ -751,6 +756,29 @@ With `.setCoerce(true)`, input is converted before validation using only these c
 | `array`   | a string                                                                                                  | an array of its characters (Unicode code points) |
 
 Not converted, for example: `"0x10"`, `"+1"` or `true` to a number, `"0"` or `"no"` to a boolean, and a `Set` to an array. Rule parameters and referenced values follow the same table, so `min: "5"` works like `min: 5`. Dates are not in this table: see [Dates as strings](#dates-as-strings).
+
+### Trimming and blank strings
+
+Form and API input often has stray spaces, and an empty optional field arrives as `""`. Two string options handle this before the rules run:
+
+- `.setTrim()` strips leading and trailing whitespace: space, tab, line feed, vertical tab, form feed and carriage return (the same set as the `trim()` transformer). The trimmed value is what the rules check, what `ref()` sees, and what `values` contains.
+- `.setBlankAsAbsent()` treats an empty or whitespace-only string as no value. The field's `default` then applies, an optional field passes, and a required field fails with `required`.
+
+```ts
+const schema = object({
+  email: string().setTrim().email(), // " fatima@example.com " → "fatima@example.com"
+  name: string().setTrim().setBlankAsAbsent(), // "   " → required error
+  zip: string().optional().setBlankAsAbsent().pattern("[0-9]{4}"), // "" → passes, no value
+});
+```
+
+To treat blank strings as absent on every string field, pass `blankAsAbsent: true` to `validate`. A field's own `.setBlankAsAbsent(false)` takes precedence. The option applies to the values being validated; a `ref()` to another field follows that field's own setting.
+
+```ts
+await validate(schema, undefined, input, { blankAsAbsent: true });
+```
+
+`@dynz/to-json-schema` leaves both options out, because JSON Schema can't express them.
 
 ### Conditional Rules
 

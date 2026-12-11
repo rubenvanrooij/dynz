@@ -246,3 +246,41 @@ describe("coerce", () => {
     });
   });
 });
+
+describe("coerceSchema on strings: trim and blankAsAbsent", () => {
+  it("trims when trim is true", () => {
+    expect(coerceSchema({ type: SchemaType.STRING, trim: true }, "  a  ")).toBe("a");
+  });
+
+  it("leaves surrounding whitespace when trim is not set", () => {
+    expect(coerceSchema({ type: SchemaType.STRING }, "  a  ")).toBe("  a  ");
+  });
+
+  it("trims a coerced number", () => {
+    expect(coerceSchema({ type: SchemaType.STRING, coerce: true, trim: true }, 12)).toBe("12");
+  });
+
+  it.each([[""], ["   "], ["\t\n"]])("turns blank %j into no value when blankAsAbsent is true", (value) => {
+    expect(coerceSchema({ type: SchemaType.STRING, blankAsAbsent: true }, value)).toBeUndefined();
+  });
+
+  it("keeps a blank string when blankAsAbsent is not set", () => {
+    expect(coerceSchema({ type: SchemaType.STRING }, "  ")).toBe("  ");
+  });
+
+  it("applies the blankAsAbsent option to fields that don't set it", () => {
+    expect(coerceSchema({ type: SchemaType.STRING }, " ", { blankAsAbsent: true })).toBeUndefined();
+  });
+
+  it("lets the field's blankAsAbsent: false override the option", () => {
+    expect(coerceSchema({ type: SchemaType.STRING, blankAsAbsent: false }, " ", { blankAsAbsent: true })).toBe(" ");
+  });
+
+  it("does not apply the blankAsAbsent option to other schema types", () => {
+    expect(coerceSchema({ type: SchemaType.ENUM, enum: { A: "a" } }, "", { blankAsAbsent: true })).toBe("");
+  });
+
+  it("leaves non-string values alone", () => {
+    expect(coerceSchema({ type: SchemaType.STRING, trim: true, blankAsAbsent: true }, 12)).toBe(12);
+  });
+});

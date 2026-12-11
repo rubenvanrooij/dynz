@@ -95,6 +95,16 @@ describe("Fluent API", () => {
       expect(schema.coerce).toBe(true);
     });
 
+    it("sets trim, defaulting to true", () => {
+      expect(string().setTrim().trim).toBe(true);
+      expect(string().setTrim(false).trim).toBe(false);
+    });
+
+    it("sets blankAsAbsent, defaulting to true", () => {
+      expect(string().setBlankAsAbsent().blankAsAbsent).toBe(true);
+      expect(string().setBlankAsAbsent(false).blankAsAbsent).toBe(false);
+    });
+
     it("sets private with value", () => {
       const schema = string().setPrivate(true);
       expect(schema.private).toBe(true);

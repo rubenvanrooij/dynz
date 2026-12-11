@@ -1,6 +1,7 @@
 import { type ToParam, toParamaterValue } from "../../schemas";
 import { SchemaType, type ValueType } from "../../types";
 import { coerce } from "../../utils/coerce";
+import { trimAsciiWhitespace } from "../../utils/trim";
 import { isString } from "../../validate/validate-type";
 import type { ParamaterValue } from "../types";
 
@@ -42,26 +43,6 @@ export function trim<const T extends ParamaterValue<string> | string>(value: T):
     type: trimFunctionType,
     value: toParamaterValue(value),
   };
-}
-
-// space, \t, \n, \v, \f, \r
-const ASCII_WHITESPACE = new Set([0x20, 0x09, 0x0a, 0x0b, 0x0c, 0x0d]);
-
-// An index scan rather than a regex: `/[ \t…]+$/` backtracks quadratically on a long run of
-// whitespace that is not at the end (seconds for 50k spaces), and form values are untrusted input.
-function trimAsciiWhitespace(str: string): string {
-  let start = 0;
-  let end = str.length;
-
-  while (start < end && ASCII_WHITESPACE.has(str.charCodeAt(start))) {
-    start++;
-  }
-
-  while (end > start && ASCII_WHITESPACE.has(str.charCodeAt(end - 1))) {
-    end--;
-  }
-
-  return str.slice(start, end);
 }
 
 export function trimFunction(value: ValueType | undefined): string | undefined {

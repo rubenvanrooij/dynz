@@ -8,3 +8,4 @@ export * from "./is-equal-value";
 export * from "./parse-date-time";
 export * from "./path";
 export * from "./with-default";
+export * from "./trim";
