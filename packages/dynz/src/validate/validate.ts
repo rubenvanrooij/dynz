@@ -23,9 +23,11 @@ export async function validate<T extends Schema>(
   newValues: unknown,
   options: ValidateOptions = {}
 ): Promise<ValidationResult<SchemaValues<T>>> {
+  // read once, so the resource lookup and every rule see the same moment
+  const now = options.now ?? new Date();
   // resources are looked up up front, against the submitted values (in rounds, see evaluateResources)
   const resources =
-    options.resolvers === undefined ? undefined : await evaluateResources(schema, newValues, options.resolvers);
+    options.resolvers === undefined ? undefined : await evaluateResources(schema, newValues, options.resolvers, now);
 
   return _validate(schema, { current: currentValues, new: newValues }, "$", {
     type: "validate",
@@ -35,6 +37,7 @@ export async function validate<T extends Schema>(
     currentValues: currentValues,
     values: newValues,
     resources,
+    now,
   }) as Promise<ValidationResult<SchemaValues<T>>>;
 }
 

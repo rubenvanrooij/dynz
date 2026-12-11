@@ -1,5 +1,7 @@
 import { type ParamaterValue, resolve } from "../../functions";
 import type { ErrorMessageFromRule, ExtractResolvedRules, RuleFn, Schema, ValueType } from "../../types";
+import { isEqualValue } from "../../utils";
+import { coerceDateItems } from "../../utils/coerce-date-items";
 import { isArray, isString } from "../../validate/validate-type";
 
 export type NotIncludesRule<T extends ParamaterValue = ParamaterValue> = {
@@ -19,7 +21,7 @@ export type NotIncludesRuleErrorMessage = ErrorMessageFromRule<NotIncludesRule, 
  * @category Rule
  * @param notIncludes - The value that must not be present (static value, reference, or transformer)
  * @param code - Optional custom error code for this validation
- * @returns A NotIncludesRule that validates !string.includes(notIncludes) or array.every(item => item !== notIncludes)
+ * @returns A NotIncludesRule that validates !string.includes(notIncludes) or array.every(item => !isEqualValue(item, notIncludes)); dates compare by instant
  *
  * @example
  * // String must not contain the substring "banned"
@@ -43,7 +45,7 @@ export const notIncludesRule: RuleFn<
   Schema,
   Extract<ExtractResolvedRules<Schema>, NotIncludesRule>,
   NotIncludesRuleErrorMessage
-> = ({ rule, value, path, context }) => {
+> = ({ rule, value, path, schema, context }) => {
   if (!isString(value) && !isArray(value)) {
     throw new Error("notIncludesRule expects a string or array value");
   }
@@ -56,13 +58,13 @@ export const notIncludesRule: RuleFn<
 
   const found = isString(value)
     ? isString(expected) && value.includes(expected)
-    : value.some((item) => item === expected);
+    : coerceDateItems(schema, value).some((item) => isEqualValue(item, expected));
 
   return !found
     ? undefined
     : {
         code: "not_includes",
         notIncludes: expected,
-        message: `The value ${value} for schema ${path} should not include ${expected}`,
+        message: `The value ${value} for schema ${path} includes ${expected}`,
       };
 };

@@ -19,7 +19,7 @@ import type { EnumSchema } from "../schemas/enum";
 import type { ExpressionSchema } from "../schemas/expression";
 import type { LiteralSchema } from "../schemas/literal";
 import type { BaseRule } from "./rules";
-import type { Prettify, Unpacked } from "./utils";
+import type { JsonRecord, Prettify, Serialized, Unpacked } from "./utils";
 
 export const SchemaType = {
   STRING: "string",
@@ -41,11 +41,19 @@ export type SchemaType = EnumValues<typeof SchemaType>;
 export type BaseSchema<TValue, TType extends SchemaType, TRule extends BaseRule[] | undefined> = {
   type: TType;
   rules?: TRule;
-  default?: TValue | undefined;
+  /**
+   * The default. `setDefault()` stores it in its serialized form (a `Date` as its RFC 3339
+   * string); a schema written by hand may still hold a `Date`.
+   */
+  default?: TValue | Serialized<TValue> | undefined;
   required?: boolean | Predicate | undefined;
   mutable?: boolean | Predicate | undefined;
   included?: boolean | Predicate | undefined;
   private?: boolean | undefined;
+  /** Descriptive metadata (title, description, ...). Ignored by validation. */
+  meta?: SchemaMeta | undefined;
+  /** Free-form renderer hints. Ignored by validation. */
+  ui?: JsonRecord | undefined;
 };
 
 // TODO: Remove this?

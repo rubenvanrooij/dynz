@@ -1,5 +1,6 @@
 import { type ToParam, toParamaterValue } from "../../schemas";
 import type { ValueType } from "../../types";
+import { isEqualValue } from "../../utils";
 import { isArray } from "../../validate/validate-type";
 import type { ParamaterValue } from "../types";
 
@@ -27,5 +28,5 @@ export function isInFunction(left: ValueType | undefined, right: ValueType | und
     return false;
   }
 
-  return right.includes(left);
+  return right.some((item) => isEqualValue(left, item));
 }

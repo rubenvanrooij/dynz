@@ -86,7 +86,7 @@ describe("maxRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("max");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have a maximum of");
+    expect(result?.message).toContain("is greater than");
   });
 
   it("should return undefined when resolved max is undefined", () => {
@@ -129,7 +129,7 @@ describe("maxRule validator", () => {
     });
 
     expect(result?.message).toContain("$.percentage");
-    expect(result?.message).toContain("should have a maximum of 75");
+    expect(result?.message).toContain("is greater than 75");
     expect(result?.code).toBe("max");
   });
 

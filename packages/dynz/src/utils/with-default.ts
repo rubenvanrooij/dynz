@@ -1,5 +1,6 @@
 import { type Schema, SchemaType } from "../types";
 import { isObject } from "../validate/validate-type";
+import { parseDateTime } from "./parse-date-time";
 
 /**
  * Cached by schema object, not by value: schemas are built once and reused across
@@ -36,7 +37,8 @@ function repairDates(schema: Schema, value: unknown): unknown {
   }
 
   if (schema.type === SchemaType.DATE) {
-    return typeof value === "string" ? new Date(value) : value;
+    // A string that isn't RFC 3339 stays a string and fails the type check.
+    return typeof value === "string" ? (parseDateTime(value) ?? value) : value;
   }
 
   if (schema.type === SchemaType.OBJECT && isObject(value)) {

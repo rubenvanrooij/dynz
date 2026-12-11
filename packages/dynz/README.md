@@ -191,6 +191,21 @@ const signupSchema = d.object({
 });
 ```
 
+A path without `$` is relative to the field's parent, so `d.ref("x")` is the sibling field `x`. Inside a nested object or an array item, that's a field of the same object or item. A path that starts with `$` is absolute from the root:
+
+```typescript
+const orderSchema = d.object({
+  maxQuantity: d.number(),
+  lines: d.array(
+    d.object({
+      stock: d.number(),
+      // `stock` of the same line, and `maxQuantity` at the root
+      quantity: d.number().max(d.ref("stock")).max(d.ref("$.maxQuantity")),
+    }),
+  ),
+});
+```
+
 ### Date & Calendar Validation
 
 Compare dates by calendar unit and compute dates relative to other fields. All calendar math is done in **UTC**, so validation gives the same result on the server and in the browser.
@@ -227,6 +242,64 @@ const contractSchema = d.object({
 - **`.satisfies(predicate, code?)`** turns any predicate into a validation rule, for checks without a dedicated rule. It fails only when the predicate evaluates to `false`. Inside the predicate, refer to the field itself by its own name.
 
 Units are `"day" | "month" | "year"` (the first/last-day checks take `"month" | "year"`). Adding months clamps to the end of shorter months (Jan 31st + 1 month = Feb 28th/29th).
+
+#### Dates as strings
+
+In JSON, a date is an [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) string. dynz reads two forms:
+
+- a date only, `"2024-03-01"`, meaning midnight UTC;
+- a date-time with seconds and an offset, `"2024-03-01T12:00:00Z"` or `"2024-03-01T13:00:00+01:00"`.
+
+A `date()` field accepts these strings without `coerce` and gives you a `Date` in `values`. `coerce: true` also accepts epoch milliseconds. Anything else fails with a `type` error: a date-time without an offset (`"2024-03-01T12:00"`, whose instant depends on the machine's time zone), other formats (`"03/01/2024"`), and days or times that don't exist (`"2023-02-31"`, `"T24:00:00Z"`).
+
+Builders store a `Date` in its string form (`v(new Date(...))`, `.min(new Date(...))`, `.setDefault(new Date(...))`), so a schema behaves the same before and after `serialize()`. Rules, functions and the comparison predicates (`gt`, `gte`, `lt`, `lte`, `eq`) read the strings back as dates.
+
+#### Calendar dates
+
+A birthdate or a due day has no time or zone. Keep it as a `string()` holding `yyyy-MM-dd`, the form `<input type="date">` uses, and add `.isoDate()`. It fails with code `iso_date` unless the value is a day that exists: `"2024-02-29"` passes, `"2023-02-29"`, `"2023-02-31"` and `"2023-01-01T00:00:00Z"` fail. In JSON Schema it becomes `format: "date"`.
+
+The date functions read the string as midnight UTC, so range checks use `.satisfies()` with your own code:
+
+```typescript
+const bookingSchema = d.object({
+  birthdate: d
+    .string()
+    .isoDate()
+    .satisfies(d.gte(d.age(d.ref("birthdate")), 18), "too_young"),
+  start: d.string().isoDate(),
+  end: d
+    .string()
+    .isoDate()
+    .satisfies(
+      d.lte(d.ref("end"), d.dateAdd(d.ref("start"), 30, "day")),
+      "too_far",
+    ),
+});
+```
+
+Without `.isoDate()`, a value such as `"2023-02-31"` gives the date functions no value, so `.satisfies()` passes. The pattern is exported as `ISO_DATE_PATTERN` for use with `.pattern()`; it checks the shape only.
+
+#### Relative to now
+
+`now()` is the current time and `age()` counts whole years up to it, so checks such as "not in the future" or "at least 18" are plain data that survive `serialize()`:
+
+```typescript
+const signupSchema = d.object({
+  birthdate: d
+    .date()
+    .max(d.now(), "in_future")
+    .satisfies(d.gte(d.age(d.ref("birthdate")), 18), "too_young"),
+  // at least two days from today (00:00 UTC)
+  deliveryDate: d.date().min(d.dateAdd(d.startOf(d.now(), "day"), 2, "day")),
+});
+
+// "now" is read once per call; pass it to pin it, in tests or for a whole server request
+await d.validate(signupSchema, undefined, body, { now: requestTime });
+```
+
+`now()` is the instant, not the start of the day: use `startOf(now(), "day")` for today. `age()` counts on the UTC calendar like the other date functions: someone born on `"2007-12-11"` turns 18 at `2025-12-11T00:00:00Z`, wherever the check runs, and a 29 February birthday counts from 1 March in other years.
+
+Only `validate` takes `now`. Conditions a form evaluates itself (`.setIncluded()`, `.setRequired()`, ...) read the clock.
 
 ### Mutability Controls
 
@@ -381,9 +454,9 @@ missing entirely or just doesn't happen to include that field — give the field
 into a partially-submitted object; it only ever describes what happens when the parent
 itself is missing.
 
-A `Date` nested inside a default — at any depth — survives a schema that's gone through
-`serialize()` and `JSON.parse()` (e.g. shipped to a browser as JSON and validated there);
-it's coerced back into a real `Date` wherever it's used.
+A `Date` nested inside a default, at any depth, is stored as an RFC 3339 string (see
+[Dates as strings](#dates-as-strings)) and read back as a `Date` wherever it's used, so the
+default works the same before and after `serialize()`.
 
 #### Discriminated union defaults
 
@@ -648,6 +721,7 @@ String schemas:
 - `.oneOf(values, code?)` - Must be one of specified values
 - `.notOneOf(values, code?)` - Must not be one of specified values
 - `.isNumeric(code?)` - Numeric string validation
+- `.isoDate(code?)` - Calendar date `yyyy-MM-dd` that exists, without a time. See [Calendar dates](#calendar-dates).
 
 Number schemas:
 
@@ -681,8 +755,24 @@ All schemas:
 - `.setMutable(value)` - Control field mutability (boolean or predicate)
 - `.setIncluded(value)` - Control field inclusion (boolean or predicate)
 - `.setPrivate(value)` - Mark as private/masked
-- `.setCoerce(value)` - Enable automatic type coercion
+- `.setCoerce(value)` - Enable automatic type coercion (see [Coercion](#coercion))
 - `.setDefault(value)` - Set default value
+
+### Coercion
+
+With `.setCoerce(true)`, input is converted before validation using only these conversions. Anything else is left as it is and fails the type check. `null` and absent values are never converted.
+
+| Target    | Converts                                                                                                  | Into                                             |
+| --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `number`  | a string in JSON number syntax, after trimming spaces, tabs and line breaks (`"12"`, `" -1.5 "`, `"1e3"`) | that number                                      |
+| `number`  | an empty or whitespace-only string                                                                        | no value, so `required` applies                  |
+| `boolean` | exactly `"true"` / `"false"`                                                                              | `true` / `false`                                 |
+| `boolean` | an empty string                                                                                           | no value, so `required` applies                  |
+| `string`  | a number                                                                                                  | its shortest form, as in JSON (`12` → `"12"`)    |
+| `string`  | a boolean                                                                                                 | `"true"` / `"false"`                             |
+| `array`   | a string                                                                                                  | an array of its characters (Unicode code points) |
+
+Not converted, for example: `"0x10"`, `"+1"` or `true` to a number, `"0"` or `"no"` to a boolean, and a `Set` to an array. Rule parameters and referenced values follow the same table, so `min: "5"` works like `min: 5`. Dates are not in this table: see [Dates as strings](#dates-as-strings).
 
 ### Conditional Rules
 
@@ -746,15 +836,38 @@ Date (UTC, `unit` is `"day" | "month" | "year"`):
 - `startOf(date, unit)` - First moment of the day, month or year
 - `endOf(date, unit)` - Last moment of the day, month or year
 
+String (numbers and booleans are converted to a string first; any other value gives `undefined`):
+
+- `lowercase(value)` - Convert to lowercase (Unicode case mapping, the same in every locale)
+- `uppercase(value)` - Convert to uppercase (Unicode case mapping, the same in every locale; `"straße"` becomes `"STRASSE"`)
+- `trim(value)` - Strip leading and trailing ASCII whitespace: space, `\t`, `\n`, `\v`, `\f` and `\r`. Other Unicode spaces, such as the no-break space (U+00A0), are kept, so every runtime gives the same result.
+
+```typescript
+const schema = d.object({
+  email: d.string(),
+  // the confirmation must match, ignoring case
+  confirmEmail: d
+    .string()
+    .satisfies(
+      d.eq(d.lowercase(d.ref("confirmEmail")), d.lowercase(d.ref("email"))),
+    ),
+  // must not be blank
+  name: d.string().satisfies(d.gte(d.size(d.trim(d.ref("name"))), 1)),
+  // computed field holding the normalized email
+  normalizedEmail: d.expr(d.trim(d.lowercase(d.ref("email")))),
+});
+```
+
 Utility:
 
-- `age(dateValue)` - Age in years derived from a date value
+- `age(dateValue)` - Whole years from a date value to `now` (UTC calendar)
+- `now()` - The current time: `validate`'s `now` option, or the clock
 - `size(value)` - Length of a string or array, size in bytes of a file
 - `lookup(value, table)` - Map a value through a lookup table
 
 ### Helpers
 
-- `ref(path)` - Reference another field's value
+- `ref(path)` - Reference another field's value: a sibling (`"x"`) or, with `$`, a path from the root (`"$.x"`)
 - `v(value)` - Wrap a static/constant value
 
 ### Validation
@@ -762,6 +875,7 @@ Utility:
 - `validate(schema, currentValues?, newValues, options?)` - Main validation function
 - `validateMutable` option - Check field mutability constraints (defaults to true)
 - `customRules` option - Provide custom rule implementations
+- `now` option - The current time for `now()` and `age()` (defaults to the clock, read once per call)
 
 ## Type Safety
 

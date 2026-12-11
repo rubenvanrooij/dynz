@@ -1,6 +1,7 @@
-import type { ParamaterValue, ValueType } from "dynz";
+import type { ParamaterValue, Serialized, ValueType } from "dynz";
 
-export type StaticResolution<T extends ValueType = ValueType> = { ok: true; value: T } | { ok: false };
+/** A resolved static value: like `Static.value`, a date may be its RFC 3339 string. */
+export type StaticResolution<T extends ValueType = ValueType> = { ok: true; value: T | Serialized<T> } | { ok: false };
 
 /**
  * Attempts to extract a literal value from a rule parameter. Only values

@@ -104,7 +104,8 @@ describe("getEnabledResources", () => {
       expect(keyed(1)).toBe(1);
       expect(keyed(false)).toBe(false);
       expect(keyed(0)).toBe(0);
-      expect(keyed(v(new Date(0)))).toBeUndefined();
+      // v() stores a Date as its RFC 3339 string, so it is a string key, as it is after serialize().
+      expect(keyed(v(new Date(0)))).toBe("1970-01-01T00:00:00.000Z");
     });
 
     it("discards an empty string and a non-finite number", () => {

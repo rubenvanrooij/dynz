@@ -27,7 +27,11 @@ function reportDateEquality(context: ConversionContext, ruleType: "equals" | "no
  * the constraint that got there first, so a second writer is moved into `allOf` — where
  * both still have to hold.
  */
-function setKeyword(jsonSchema: JsonSchema, keyword: string, value: unknown): void {
+function setKeyword<K extends keyof JsonSchema & string>(
+  jsonSchema: JsonSchema,
+  keyword: K,
+  value: JsonSchema[K]
+): void {
   if (jsonSchema[keyword] === undefined) {
     jsonSchema[keyword] = value;
     return;
@@ -147,6 +151,11 @@ export function applyRule(
 
     case "email": {
       setKeyword(jsonSchema, "format", "email");
+      break;
+    }
+
+    case "iso_date": {
+      setKeyword(jsonSchema, "format", "date");
       break;
     }
 

@@ -1,5 +1,6 @@
 import { type ToParam, toParamaterValue } from "../../schemas";
 import type { ValueType } from "../../types";
+import { toComparable } from "../../utils/date-utils";
 import type { ParamaterValue } from "../types";
 
 export const lowerThanFunctionType = "lt";
@@ -50,5 +51,5 @@ export function lowerThanFunction(left: ValueType | undefined, right: ValueType 
   if (left === undefined || right === undefined || left === null || right === null) {
     return undefined;
   }
-  return +left < +right;
+  return toComparable(left) < toComparable(right);
 }

@@ -1,6 +1,6 @@
 {
   "name": "@dynz/to-json-schema",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": false,
   "license": "MIT",
   "type": "module",
@@ -50,6 +50,10 @@
     "dynz": "workspace:*"
   },
   "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "json-schema-typed": "^9.0.0",
+    "openapi3-ts": "^4.6.3",
     "tsdown": "^0.16.5"
   }
 }

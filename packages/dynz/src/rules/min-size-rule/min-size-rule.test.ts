@@ -74,7 +74,7 @@ describe("minSizeRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("min_size");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have at least a size of");
+    expect(result?.message).toContain("is smaller than");
   });
 
   it("should return undefined when resolved min is undefined", () => {
@@ -105,7 +105,7 @@ describe("minSizeRule validator", () => {
     });
 
     expect(result?.message).toContain("$.uploadFile");
-    expect(result?.message).toContain("should have at least a size of 500");
+    expect(result?.message).toContain("is smaller than 500 bytes");
     expect(result?.code).toBe("min_size");
   });
 

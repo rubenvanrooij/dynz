@@ -70,89 +70,67 @@ describe("coerce", () => {
   });
 
   describe("NUMBER schema coercion", () => {
-    it("should coerce string to number", () => {
-      const schema = { type: SchemaType.NUMBER, coerce: true };
-      const value = "123.45";
+    const schema = { type: SchemaType.NUMBER, coerce: true };
 
-      const result = coerceSchema(schema, value);
-
-      expect(result).toBe(123.45);
+    it.each([
+      ["12", 12],
+      ["123.45", 123.45],
+      [" -1.5 ", -1.5],
+      ["\t1e3\n", 1000],
+      ["0", 0],
+      ["-0.5", -0.5],
+      ["2E-2", 0.02],
+      ["1.5e+3", 1500],
+    ])("converts a JSON number string %j to %s", (value, expected) => {
+      expect(coerceSchema(schema, value)).toBe(expected);
     });
 
-    it("should coerce boolean to number", () => {
-      const schema = { type: SchemaType.NUMBER, coerce: true };
-      const trueValue = true;
-      const falseValue = false;
+    it.each(["", " ", "\t\n\r "])("converts the empty or whitespace-only string %j to no value", (value) => {
+      expect(coerceSchema(schema, value)).toBeUndefined();
+    });
 
-      const trueResult = coerceSchema(schema, trueValue);
-      const falseResult = coerceSchema(schema, falseValue);
+    it.each(["0x10", "0b11", "0o17", "+1", "01", ".5", "5.", "1,5", "Infinity", "NaN", "invalid", "12abc", "\u00a012"])(
+      "leaves the non-JSON-number string %j unchanged",
+      (value) => {
+        expect(coerceSchema(schema, value)).toBe(value);
+      }
+    );
 
-      expect(trueResult).toBe(1);
-      expect(falseResult).toBe(0);
+    it.each([[true], [false], [[]], [[5]], [{}]])("leaves the non-string %j unchanged", (value) => {
+      expect(coerceSchema(schema, value)).toBe(value);
     });
 
     it("should return original number value", () => {
-      const schema = { type: SchemaType.NUMBER, coerce: true };
-      const value = 42;
-
-      const result = coerceSchema(schema, value);
-
-      expect(result).toBe(42);
-    });
-
-    it("should coerce invalid string to NaN", () => {
-      const schema = { type: SchemaType.NUMBER, coerce: true };
-      const value = "invalid";
-
-      const result = coerceSchema(schema, value);
-
-      expect(result).toBeNaN();
+      expect(coerceSchema(schema, 42)).toBe(42);
     });
   });
 
   describe("BOOLEAN schema coercion", () => {
+    const schema = { type: SchemaType.BOOLEAN, coerce: true };
+
     it("should return original boolean value", () => {
-      const schema = { type: SchemaType.BOOLEAN, coerce: true };
-
-      const trueResult = coerceSchema(schema, true);
-      const falseResult = coerceSchema(schema, false);
-
-      expect(trueResult).toBe(true);
-      expect(falseResult).toBe(false);
+      expect(coerceSchema(schema, true)).toBe(true);
+      expect(coerceSchema(schema, false)).toBe(false);
     });
 
-    it("should coerce 'true' string to true", () => {
-      const schema = { type: SchemaType.BOOLEAN, coerce: true };
-      const value = "true";
-
-      const result = coerceSchema(schema, value);
-
-      expect(result).toBe(true);
+    it("converts exactly 'true' and 'false'", () => {
+      expect(coerceSchema(schema, "true")).toBe(true);
+      expect(coerceSchema(schema, "false")).toBe(false);
     });
 
-    it("should coerce 'false' string to false", () => {
-      const schema = { type: SchemaType.BOOLEAN, coerce: true };
-      const value = "false";
-
-      const result = coerceSchema(schema, value);
-
-      expect(result).toBe(false);
+    it("converts the empty string to no value", () => {
+      expect(coerceSchema(schema, "")).toBeUndefined();
     });
 
-    it("should coerce truthy values to true", () => {
-      const schema = { type: SchemaType.BOOLEAN, coerce: true };
+    it.each(["0", "1", "no", "yes", "FALSE", "True", " true", "hello", " "])(
+      "leaves the string %j unchanged",
+      (value) => {
+        expect(coerceSchema(schema, value)).toBe(value);
+      }
+    );
 
-      expect(coerceSchema(schema, 1)).toBe(true);
-      expect(coerceSchema(schema, "hello")).toBe(true);
-      expect(coerceSchema(schema, {})).toBe(true);
-      expect(coerceSchema(schema, [])).toBe(true);
-    });
-
-    it("should coerce falsy values to false", () => {
-      const schema = { type: SchemaType.BOOLEAN, coerce: true };
-
-      expect(coerceSchema(schema, 0)).toBe(false);
-      expect(coerceSchema(schema, "")).toBe(false);
+    it.each([[0], [1], [{}], [[]]])("leaves the non-string %j unchanged", (value) => {
+      expect(coerceSchema(schema, value)).toBe(value);
     });
   });
 
@@ -164,6 +142,18 @@ describe("coerce", () => {
       const result = coerceSchema(schema, value);
 
       expect(result).toBe("123");
+    });
+
+    it.each([
+      [0.1 + 0.2, "0.30000000000000004"],
+      [1.5, "1.5"],
+      [-0, "0"],
+      [1e21, "1e+21"],
+      [1e-7, "1e-7"],
+    ])("converts the number %s to its shortest round-trip form %j", (value, expected) => {
+      const schema = { type: SchemaType.STRING, coerce: true };
+
+      expect(coerceSchema(schema, value)).toBe(expected);
     });
 
     it("should coerce boolean to string", () => {
@@ -209,7 +199,17 @@ describe("coerce", () => {
       expect(result).toEqual(["h", "e", "l", "l", "o"]);
     });
 
-    it("should coerce iterable to array", () => {
+    it("splits a string into Unicode code points", () => {
+      const schema = {
+        type: SchemaType.ARRAY,
+        coerce: true,
+        schema: { type: SchemaType.STRING },
+      };
+
+      expect(coerceSchema(schema, "a😀é")).toEqual(["a", "😀", "é"]);
+    });
+
+    it("leaves a non-string iterable unchanged", () => {
       const schema = {
         type: SchemaType.ARRAY,
         coerce: true,
@@ -217,9 +217,7 @@ describe("coerce", () => {
       };
       const value = new Set([1, 2, 3]);
 
-      const result = coerceSchema(schema, value);
-
-      expect(result).toEqual([1, 2, 3]);
+      expect(coerceSchema(schema, value)).toBe(value);
     });
 
     it("should return original value if not iterable", () => {

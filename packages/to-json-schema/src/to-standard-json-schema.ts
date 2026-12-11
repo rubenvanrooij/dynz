@@ -9,16 +9,19 @@ import type { ConversionConfig, JsonSchema } from "./types";
  * transformers) and schema kinds without a JSON Schema equivalent are
  * handled according to `config.errorMode` (default `"warn"`). Whether
  * `expression` fields are included is controlled by `config.mode`
- * (default `"input"`, which omits them). `config.strict` (default `true`)
- * produces output compatible with LLM structured-output "strict" modes,
- * and `config.unionKeyword` (default `"oneOf"`) controls whether schema-
- * selection unions use `oneOf` or `anyOf`.
+ * (default `"input"`, which omits them). By default the result is the plain
+ * JSON Schema of the dynz schema, for OpenAPI documents, request validation
+ * or MCP tool input. Pass `config.strict: true` for output that LLM
+ * structured-output "strict" modes (OpenAI, Anthropic) accept.
+ * `config.unionKeyword` (default `"oneOf"`) controls whether schema-selection
+ * unions use `oneOf` or `anyOf`.
  */
 export function toStandardJsonSchema<T extends Schema>(schema: T, config: ConversionConfig = {}): JsonSchema {
   const jsonSchema = convertSchema(schema, {
+    path: "$",
     errorMode: config.errorMode ?? "warn",
     mode: config.mode ?? "input",
-    strict: config.strict ?? true,
+    strict: config.strict ?? false,
     unionKeyword: config.unionKeyword ?? "oneOf",
   });
   return { $schema: "https://json-schema.org/draft/2020-12/schema", ...jsonSchema };

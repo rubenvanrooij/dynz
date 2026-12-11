@@ -68,7 +68,7 @@ describe("minLengthRule validator", () => {
     expect(result).toBeDefined();
     expect(result?.code).toBe("min_length");
     expect(result?.message).toContain("testPath");
-    expect(result?.message).toContain("should have at least a length of");
+    expect(result?.message).toContain("is shorter than the minimum length of");
   });
 
   it("should return undefined when resolved min is undefined", () => {
@@ -111,7 +111,7 @@ describe("minLengthRule validator", () => {
     });
 
     expect(result?.message).toContain("$.description");
-    expect(result?.message).toContain("should have at least a length of 15");
+    expect(result?.message).toContain("is shorter than the minimum length of 15");
     expect(result?.code).toBe("min_length");
   });
 

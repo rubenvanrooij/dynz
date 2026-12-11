@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { v } from "../../functions";
 import { REFERENCE_TYPE, ref } from "../../reference";
-import { array, type StringSchema, string } from "../../schemas";
+import { array, date, number, type StringSchema, string } from "../../schemas";
 import type { Context, Schema } from "../../types";
 import { buildIncludesRule, includesRule } from "./index";
 
@@ -50,8 +50,7 @@ describe("includesRule validator - string", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("includes");
-    expect(result?.message).toContain("foobar");
-    expect(result?.message).toContain("baz");
+    expect(result?.message).toBe("The value foobar for schema test does not include baz");
     expect(result?.includes).toBe("baz");
   });
 
@@ -105,5 +104,33 @@ describe("includesRule validator - array", () => {
 
     expect(result).toBeDefined();
     expect(result?.code).toBe("includes");
+  });
+});
+
+describe("includesRule validator - array of dates", () => {
+  const mockContext = {} as unknown as Context<Schema>;
+  const rule = buildIncludesRule(v(new Date("2024-06-15T00:00:00Z")));
+
+  it.each([
+    ["Dates", [new Date("2024-06-14T00:00:00Z"), new Date("2024-06-15T00:00:00Z")]],
+    ["RFC 3339 strings", ["2024-06-14T00:00:00Z", "2024-06-15T02:00:00+02:00"]],
+  ])("should return undefined when the array contains the same instant as %s", (_, value) => {
+    expect(includesRule({ rule, value, path: "test", schema: array(date()), context: mockContext })).toBeUndefined();
+  });
+
+  it("should return error when no item is the same instant", () => {
+    const value = [new Date("2024-06-14T00:00:00Z"), "2024-06-16T00:00:00Z"];
+
+    expect(includesRule({ rule, value, path: "test", schema: array(date()), context: mockContext })).toEqual(
+      expect.objectContaining({ code: "includes" })
+    );
+  });
+
+  it("should compare non-date items by identity", () => {
+    const numbers = buildIncludesRule(v(1));
+
+    expect(
+      includesRule({ rule: numbers, value: ["1"], path: "test", schema: array(number()), context: mockContext })
+    ).toEqual(expect.objectContaining({ code: "includes" }));
   });
 });

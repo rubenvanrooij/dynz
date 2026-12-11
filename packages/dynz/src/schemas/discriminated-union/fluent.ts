@@ -1,6 +1,7 @@
 import type { Predicate } from "../../functions";
-import type { DiscriminatedMemberValue, JsonRecord, Schema, SchemaMeta } from "../../types";
+import type { DiscriminatedMemberValue, JsonRecord, Schema, SchemaMeta, Serialized } from "../../types";
 import { SchemaType } from "../../types";
+import { serializeDates } from "../../utils/serialize-dates";
 import type { CheckMember, DiscriminatedUnionSchema } from "./types";
 
 type SchemaMember = Record<string, Schema | string | number | boolean>;
@@ -48,7 +49,7 @@ export type DiscriminatedUnionFluent<
      */
     setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TSchemas[number]>>(
       value: V
-    ) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { default: V }>;
+    ) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { default: Serialized<V> }>;
     setUi: <TUI extends JsonRecord>(config: TUI) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { ui: TUI }>;
     setMeta: <M extends SchemaMeta>(meta: M) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { meta: M }>;
     describe: (description: string) => DiscriminatedUnionFluent<TKey, TSchemas, TProps & { meta: SchemaMeta }>;
@@ -72,8 +73,9 @@ function createFluent<TKey extends string, TMembers extends SchemaMember[], TPro
     setMutable: <P extends boolean | Predicate>(v: P) => setProp("mutable", v),
     setIncluded: <P extends boolean | Predicate>(v: P) => setProp("included", v),
     setPrivate: <P extends boolean>(v: P) => setProp("private", v),
-    setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TMembers[number]>>(v: V) => setProp("default", v),
-    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", config),
+    setDefault: <V extends DiscriminatedUnionDefaultValue<TKey, TMembers[number]>>(v: V) =>
+      setProp("default", serializeDates(v)),
+    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
   } as DiscriminatedUnionFluent<TKey, TMembers, TProps>;

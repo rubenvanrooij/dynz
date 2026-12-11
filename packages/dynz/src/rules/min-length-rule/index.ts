@@ -69,6 +69,6 @@ export const minLengthRule: RuleFn<
     : {
         code: "min_length",
         min: min,
-        message: `The value ${value} for schema ${path} should have at least a length of ${min}`,
+        message: `The value ${value} for schema ${path} is shorter than the minimum length of ${min}`,
       };
 };

@@ -1,7 +1,7 @@
-import { type OptionsValue, type Schema, type SchemaMeta, SchemaType } from "dynz";
+import { type OptionsValue, type Schema, SchemaType } from "dynz";
 import { applyRules } from "./convert-rules";
 import { reportIssue } from "./report-issue";
-import type { ConversionContext, JsonSchema } from "./types";
+import type { ConversionContext, JsonSchema, JsonSchemaTypeName } from "./types";
 
 function isMandatory(schema: Schema): boolean {
   const isIncluded = schema.included === undefined || schema.included === true;
@@ -14,13 +14,36 @@ function isMandatory(schema: Schema): boolean {
   return isIncluded && isRequired && !hasDefault;
 }
 
-function jsonTypeOf(value: unknown): string {
-  return typeof value;
+/**
+ * The JSON Schema type name of a JSON value, or `undefined` for values JSON
+ * can't represent (`undefined`, functions, symbols, bigints).
+ */
+function jsonTypeOf(value: string | number | boolean | null): JsonSchemaTypeName;
+function jsonTypeOf(value: unknown): JsonSchemaTypeName | undefined;
+function jsonTypeOf(value: unknown): JsonSchemaTypeName | undefined {
+  if (value === null) {
+    return "null";
+  }
+  if (Array.isArray(value)) {
+    return "array";
+  }
+  switch (typeof value) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    case "object":
+      return "object";
+    default:
+      return undefined;
+  }
 }
 
 function applyEnumValues(jsonSchema: JsonSchema, values: unknown[]): void {
   jsonSchema.enum = values;
-  const types = Array.from(new Set(values.map(jsonTypeOf)));
+  const types = Array.from(new Set(values.map(jsonTypeOf))).filter((type) => type !== undefined);
   if (types.length === 1) {
     jsonSchema.type = types[0];
   } else if (types.length > 1) {
@@ -72,7 +95,7 @@ function withNullable(jsonSchema: JsonSchema): JsonSchema {
  * mode requires `type` everywhere; a bare `const` has none otherwise).
  */
 function constNode(value: string | number | boolean | null, strict: boolean): JsonSchema {
-  return strict ? { const: value, type: value === null ? "null" : typeof value } : { const: value };
+  return strict ? { const: value, type: jsonTypeOf(value) } : { const: value };
 }
 
 /**
@@ -93,7 +116,7 @@ function convertObjectFields(
       continue;
     }
 
-    const propertySchema = convertSchema(fieldSchema, context);
+    const propertySchema = convertSchema(fieldSchema, { ...context, path: `${context.path}.${key}` });
     const mandatory = isMandatory(fieldSchema);
 
     properties[key] = context.strict && !mandatory ? withNullable(propertySchema) : propertySchema;
@@ -144,21 +167,32 @@ function applyPrivacyWrapper(schema: Schema, innerSchema: JsonSchema, context: C
   return { [context.unionKeyword]: [plain, masked] };
 }
 
+/**
+ * Sets the field's static default on the node that represents the field. A
+ * private field's node is the plain/masked wrapper, so its default is given in
+ * the wrapper's wire form: `{ state: "plain", value }`.
+ */
 function applyDefault(schema: Schema, jsonSchema: JsonSchema): void {
   if (schema.default === undefined) {
     return;
   }
 
-  jsonSchema.default = schema.default instanceof Date ? schema.default.toISOString() : schema.default;
+  const value = schema.default instanceof Date ? schema.default.toISOString() : schema.default;
+  jsonSchema.default = schema.private === true ? { state: "plain", value } : value;
 }
 
-function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
-  const meta = (schema as { meta?: SchemaMeta }).meta;
+/**
+ * Sets the meta annotation keys (`$id`, `title`, `description`, `deprecated`),
+ * which describe the field, on the node that represents the field: for a
+ * private field, the privacy wrapper.
+ */
+function applyMetaAnnotations(schema: Schema, jsonSchema: JsonSchema): void {
+  const meta = schema.meta;
   if (!meta) {
     return;
   }
 
-  const { id, title, description, deprecated, ...rest } = meta;
+  const { id, title, description, deprecated } = meta;
   if (id !== undefined) {
     jsonSchema.$id = id;
   }
@@ -171,6 +205,20 @@ function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
   if (deprecated !== undefined) {
     jsonSchema.deprecated = deprecated;
   }
+}
+
+/**
+ * Copies every other meta key (`examples`, `format`, `contentEncoding`, ...) onto
+ * the value schema. These describe or constrain the value itself, so for a private
+ * field they stay inside the wrapper, where the value lives.
+ */
+function applyMetaPassThrough(schema: Schema, jsonSchema: JsonSchema): void {
+  const meta = schema.meta;
+  if (!meta) {
+    return;
+  }
+
+  const { id: _id, title: _title, description: _description, deprecated: _deprecated, ...rest } = meta;
   Object.assign(jsonSchema, rest);
 }
 
@@ -180,10 +228,16 @@ function applyMeta(schema: Schema, jsonSchema: JsonSchema): void {
  * `context.errorMode`.
  */
 export function convertSchema(schema: Schema, context: ConversionContext): JsonSchema {
-  const jsonSchema = convertSchemaKind(schema, context);
-  applyDefault(schema, jsonSchema);
-  applyMeta(schema, jsonSchema);
-  return applyPrivacyWrapper(schema, jsonSchema, context);
+  // The default and the meta annotations describe the field, so they go on the
+  // outermost node: for a private field that is the privacy wrapper. Pass-through
+  // meta keys describe the value and stay on the value schema. For a non-private
+  // field both are the same node.
+  const valueSchema = convertSchemaKind(schema, context);
+  const fieldSchema = applyPrivacyWrapper(schema, valueSchema, context);
+  applyDefault(schema, fieldSchema);
+  applyMetaAnnotations(schema, fieldSchema);
+  applyMetaPassThrough(schema, valueSchema);
+  return fieldSchema;
 }
 
 function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSchema {
@@ -207,8 +261,21 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     }
 
     case SchemaType.DATE: {
-      // JSON Schema has no native date type; represented as an ISO 8601 string.
-      const jsonSchema: JsonSchema = { type: "string", format: "date-time" };
+      // JSON Schema has no date type, so a date is a string. dynz accepts two RFC 3339
+      // forms: a date-time with an offset and a full-date (midnight UTC), so both formats
+      // are allowed. Always `anyOf`: these are two formats of one string, not a choice
+      // between schemas, and some strict-mode consumers reject `oneOf`.
+      // Under strict each branch carries the `type` instead of the node: Anthropic's
+      // structured outputs reject `type` next to `anyOf` ("For 'anyOf', 'type' is not
+      // supported"), and strict mode needs a `type` on every leaf.
+      const jsonSchema: JsonSchema = context.strict
+        ? {
+            anyOf: [
+              { type: "string", format: "date-time" },
+              { type: "string", format: "date" },
+            ],
+          }
+        : { type: "string", anyOf: [{ format: "date-time" }, { format: "date" }] };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
     }
@@ -232,8 +299,10 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     }
 
     case SchemaType.FILE: {
-      // JSON Schema has no native file type; a "mime_type" rule (if static) adds contentMediaType.
-      const jsonSchema: JsonSchema = { type: "string" };
+      // JSON Schema has no native file type, so a file is a base64-encoded string; a static
+      // "mime_type" rule adds contentMediaType. This describes how a file travels inside a
+      // JSON document. Multipart uploads (OpenAPI `format: binary`) are a separate concern.
+      const jsonSchema: JsonSchema = { type: "string", contentEncoding: "base64" };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;
     }
@@ -248,7 +317,7 @@ function convertSchemaKind(schema: Schema, context: ConversionContext): JsonSche
     case SchemaType.ARRAY: {
       const jsonSchema: JsonSchema = {
         type: "array",
-        items: convertSchema(schema.schema, context),
+        items: convertSchema(schema.schema, { ...context, path: `${context.path}.[]` }),
       };
       applyRules(jsonSchema, schema.rules, schema.type, context);
       return jsonSchema;

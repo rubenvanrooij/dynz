@@ -1,5 +1,37 @@
 # @dynz/to-json-schema
 
+## 0.2.0
+
+### Minor Changes
+
+- 74ce4d3: `equals` and `not_equals` on `date` fields, and `equals` passes when its parameter can't be resolved.
+  - `d.date()` has new `.equals(date, code?)` and `.notEquals(date, code?)` methods, also inside `when()`. They accept a `Date`, a reference or a transformer. Two dates are equal when they denote the same instant, also when the input strings use different time-zone offsets.
+  - `@dynz/to-json-schema` reports `equals` / `not_equals` on a date as having no JSON Schema equivalent, like the other date comparisons, instead of emitting a `const`.
+
+  **Behavior change:** `equals` now passes when its parameter can't be resolved, like every other rule: the referenced field is empty, not included, or has a value that can't be converted to the field's type, or a resource reference has no data (for example, the lookup's outcome is `not_found`). Before, it failed with "does not equal undefined". A schema that relied on that failure now passes:
+  - **Password confirmation where both fields are optional.** To keep rejecting a confirmation while the password is empty, make the password field (or the confirmation field) required.
+  - **`equals(resourceRef(...))` when the lookup finds nothing.** To reject input in that case, condition on the resource's outcome, for example with `setIncluded` or a rule under `when()`.
+
+- ca244f5: A `regex` rule converts to an anchored ECMAScript `pattern` (RFC 9485 §5.3), because dynz patterns are now I-Regexp and match the whole value.
+
+  **BREAKING:**
+  - The emitted `pattern` is the translated, anchored pattern (for example `[0-9]{5}` becomes `^(?:[0-9]{5})$`), not the rule's pattern as written.
+  - A `regex` rule with an invalid I-Regexp pattern no longer emits a `pattern`. It is reported as a conversion issue, which throws when `errorMode` is `"throw"`. A `flags` member is ignored; previously it was ignored with a warning.
+
+  The JSON Schema accepts exactly the same values as dynz in validators that compile patterns with the `u` (Unicode) flag, such as Ajv. Without `u`, `\p{…}` categories and `.` on characters outside the Basic Multilingual Plane behave differently.
+
+### Patch Changes
+
+- Updated dependencies [74ce4d3]
+- Updated dependencies [2e94850]
+- Updated dependencies [cd4d508]
+- Updated dependencies [dfcf58d]
+- Updated dependencies [ca244f5]
+- Updated dependencies [d7041a0]
+- Updated dependencies [f688864]
+- Updated dependencies [708d13e]
+  - dynz@1.4.0
+
 ## 0.1.2
 
 ### Patch Changes

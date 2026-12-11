@@ -43,6 +43,6 @@ export const minEntriesRule: RuleFn<
     : {
         code: "min_entries",
         min: min,
-        message: `The value ${value} for schema ${path} should have at least ${min} entries`,
+        message: `The value ${value} for schema ${path} has fewer than ${min} entries`,
       };
 };

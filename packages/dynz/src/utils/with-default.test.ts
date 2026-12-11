@@ -5,6 +5,20 @@ import { SchemaType } from "../types";
 import { withDefault } from "./with-default";
 
 describe("withDefault", () => {
+  describe("date defaults stored as strings", () => {
+    it("reads an RFC 3339 default as a Date", () => {
+      expect(withDefault({ type: SchemaType.DATE, default: "2024-03-01" } as unknown as Schema, undefined)).toEqual(
+        new Date("2024-03-01T00:00:00Z")
+      );
+    });
+
+    it("leaves a default without an offset as a string, so it fails the type check", () => {
+      expect(withDefault({ type: SchemaType.DATE, default: "2024-03-01T12:00" } as unknown as Schema, undefined)).toBe(
+        "2024-03-01T12:00"
+      );
+    });
+  });
+
   describe("when a value is present", () => {
     it("returns the value unchanged, ignoring any default", () => {
       const schema = { type: SchemaType.STRING, default: "fallback" };

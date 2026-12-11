@@ -3,7 +3,8 @@ import type { Reference } from "../reference";
 import type { ResourceReference } from "../resource";
 import type { ResolveContext, Schema, SchemaType, ValueType } from "../types";
 import { coerce, coerceSchema, ensureAbsolutePath, getNested, pathSegments } from "../utils";
-import { isObject, validateShallowType, validateType } from "../validate/validate-type";
+import { coerceDateItems } from "../utils/coerce-date-items";
+import { isArray, isObject, validateShallowType, validateType } from "../validate/validate-type";
 import type { Predicate } from "./predicate-types";
 import { PREDICATES } from "./predicates";
 import type { Transformer } from "./transformer-types";
@@ -53,7 +54,9 @@ export function unpackRef<T extends SchemaType = SchemaType>(
       }
     }
   } else {
-    const val = coerceSchema(schema, value);
+    const coerced = coerceSchema(schema, value);
+    // Date items of an array(date()) are read as dates, so `in` / `nin` compare them by instant.
+    const val = isArray(coerced) ? coerceDateItems(schema, coerced) : coerced;
 
     if (validateType(schema, val, path, context)) {
       // TODO: fix with function overloading
@@ -209,6 +212,11 @@ export function resolveFunction(
       return FUNCTIONS[input.type](resolve(input.value, path, context), input.unit);
     case "is_boundary_day":
       return FUNCTIONS[input.type](resolve(input.value, path, context), input.edge, input.unit);
+    // functions of the current time: validate's `now`, or the clock outside validate
+    case "age":
+      return FUNCTIONS[input.type](resolve(input.value, path, context), context.now);
+    case "now":
+      return FUNCTIONS[input.type](context.now);
     // expects single input value
     case "lookup":
       return FUNCTIONS[input.type](resolve(input.value, path, context), resolve(input.lookup, path, context));

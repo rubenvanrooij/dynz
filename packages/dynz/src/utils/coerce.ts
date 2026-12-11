@@ -1,15 +1,16 @@
 import { type Schema, SchemaType } from "../types";
-import { isBoolean, isIterable, isNumber, isString } from "../validate/validate-type";
+import { isBoolean, isNumber, isString } from "../validate/validate-type";
+import { parseDateTime } from "./parse-date-time";
 
 /**
- * Function that tries to cast a value to the correct chema type:
- * e.g.:
- * "12" -> 12
- * or
- * true -> "true", 12 -> "12"
+ * Applies `coerce` when the schema has `coerce: true`; otherwise returns the value unchanged.
  */
 export function coerceSchema<T extends Schema>(schema: T, value: unknown): unknown {
-  // Only 'coerce' when requestd
+  // An RFC 3339 string is how a date travels as JSON, so a date field reads it without `coerce`.
+  if (schema.type === SchemaType.DATE && isString(value)) {
+    return parseDateTime(value) ?? value;
+  }
+
   if (!("coerce" in schema && schema.coerce === true)) {
     return value;
   }
@@ -17,6 +18,36 @@ export function coerceSchema<T extends Schema>(schema: T, value: unknown): unkno
   return coerce(schema.type, value);
 }
 
+/**
+ * Whitespace-only input, where whitespace is as defined by JSON (RFC 8259): space, tab,
+ * line feed and carriage return. Only these are trimmed, so every runtime trims the same characters.
+ */
+const JSON_WHITESPACE_ONLY = /^[ \t\n\r]*$/;
+
+/**
+ * The JSON number grammar (RFC 8259 §6), surrounded by optional JSON whitespace: no leading `+`,
+ * no leading zeros, no `.5` or `5.`, no hex/binary/octal, no `Infinity` or `NaN`.
+ * Group 1 is the number without the whitespace.
+ */
+const JSON_NUMBER = /^[ \t\n\r]*(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)[ \t\n\r]*$/;
+
+/**
+ * Converts a value to the given schema type, following a short, explicit table:
+ *
+ * | Target    | Converts                                               | Into                            |
+ * | --------- | ------------------------------------------------------ | ------------------------------- |
+ * | `number`  | a string matching the JSON number grammar, trimmed     | that number                     |
+ * | `number`  | an empty or whitespace-only string                     | no value (`undefined`)          |
+ * | `boolean` | exactly `"true"` / `"false"`                           | `true` / `false`                |
+ * | `boolean` | an empty string                                        | no value (`undefined`)          |
+ * | `string`  | a number                                               | its shortest round-trip form    |
+ * | `string`  | a boolean                                              | `"true"` / `"false"`            |
+ * | `array`   | a string                                               | its characters (code points)    |
+ *
+ * `null` and `undefined` are never coerced. Anything else is returned unchanged, so it
+ * fails the type check that follows. Dates are handled separately: an RFC 3339 string is parsed
+ * with or without `coerce`, and `coerce` also turns a number into a date (epoch milliseconds).
+ */
 export function coerce<T extends SchemaType>(type: T, value: unknown): unknown {
   if (value === undefined || value === null) {
     return value;
@@ -24,41 +55,44 @@ export function coerce<T extends SchemaType>(type: T, value: unknown): unknown {
 
   switch (type) {
     case SchemaType.DATE: {
-      if (isNumber(value) || isString(value)) {
+      if (isNumber(value)) {
         return new Date(value);
       }
+      if (isString(value)) {
+        return parseDateTime(value) ?? value;
+      }
       return value;
     }
-    case SchemaType.NUMBER: {
-      return coerceNumber(value);
-    }
+    case SchemaType.NUMBER:
+      return isString(value) ? coerceNumberString(value) : value;
     case SchemaType.BOOLEAN:
-      if (isBoolean(value)) {
-        return value;
-      }
-
-      if (value === "true") {
-        return true;
-      }
-
-      if (value === "false") {
-        return false;
-      }
-
-      return new Boolean(value).valueOf();
-    case SchemaType.STRING: {
-      if (isNumber(value) || isBoolean(value)) {
-        return String(value).valueOf();
-      }
+      return isString(value) ? coerceBooleanString(value) : value;
+    case SchemaType.STRING:
+      return isNumber(value) || isBoolean(value) ? String(value) : value;
+    case SchemaType.ARRAY:
+      return isString(value) ? Array.from(value) : value;
+    default:
       return value;
-    }
-    case SchemaType.ARRAY: {
-      if (isIterable(value) || isString(value)) {
-        return Array.from(value);
-      }
+  }
+}
 
-      return value;
-    }
+function coerceNumberString(value: string): unknown {
+  if (JSON_WHITESPACE_ONLY.test(value)) {
+    return undefined;
+  }
+
+  const match = JSON_NUMBER.exec(value);
+  return match ? Number(match[1]) : value;
+}
+
+function coerceBooleanString(value: string): unknown {
+  switch (value) {
+    case "true":
+      return true;
+    case "false":
+      return false;
+    case "":
+      return undefined;
     default:
       return value;
   }
@@ -71,4 +105,3 @@ export function coerceNumber(value: unknown): number {
 
   return value;
 }
-``;

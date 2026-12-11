@@ -69,6 +69,6 @@ export const maxLengthRule: RuleFn<
     : {
         code: "max_length",
         max,
-        message: `The value ${value} for schema ${path} should have a maximum length of ${max}`,
+        message: `The value ${value} for schema ${path} is longer than the maximum length of ${max}`,
       };
 };

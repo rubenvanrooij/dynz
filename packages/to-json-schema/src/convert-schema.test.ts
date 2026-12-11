@@ -18,14 +18,21 @@ import { describe, expect, it, vi } from "vitest";
 import { convertSchema } from "./convert-schema";
 import type { ConversionContext } from "./types";
 
-const ctx: ConversionContext = { errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
+const ctx: ConversionContext = { path: "$", errorMode: "ignore", mode: "input", strict: false, unionKeyword: "oneOf" };
 
 describe("convertSchema", () => {
   it("converts primitive schemas", () => {
     expect(convertSchema(string(), ctx)).toEqual({ type: "string" });
     expect(convertSchema(number(), ctx)).toEqual({ type: "number" });
     expect(convertSchema(boolean(), ctx)).toEqual({ type: "boolean" });
-    expect(convertSchema(date(), ctx)).toEqual({ type: "string", format: "date-time" });
+    expect(convertSchema(date(), ctx)).toEqual({
+      type: "string",
+      anyOf: [{ format: "date-time" }, { format: "date" }],
+    });
+  });
+
+  it("converts a calendar-date string to format date", () => {
+    expect(convertSchema(string().isoDate(), ctx)).toEqual({ type: "string", format: "date" });
   });
 
   it("converts a literal schema, including null", () => {
@@ -60,10 +67,19 @@ describe("convertSchema", () => {
     warn.mockRestore();
   });
 
+  it("converts a file schema to a base64-encoded string", () => {
+    expect(convertSchema(file(), ctx)).toEqual({ type: "string", contentEncoding: "base64" });
+    expect(convertSchema(file(), { ...ctx, strict: true })).toEqual({ type: "string", contentEncoding: "base64" });
+  });
+
   it("converts a file schema with a static mime_type rule", () => {
     const schema = file().mimeType(v("image/png"));
 
-    expect(convertSchema(schema, ctx)).toEqual({ type: "string", contentMediaType: "image/png" });
+    expect(convertSchema(schema, ctx)).toEqual({
+      type: "string",
+      contentEncoding: "base64",
+      contentMediaType: "image/png",
+    });
   });
 
   it("converts an expression schema to an unconstrained schema", () => {
@@ -241,6 +257,78 @@ describe("convertSchema", () => {
     });
   });
 
+  describe("private field default and meta", () => {
+    const masked = {
+      type: "object",
+      properties: { state: { const: "masked" }, value: { type: "string" } },
+      required: ["state", "value"],
+    };
+
+    it("puts the default on the wrapper in its plain wire form, not on the inner value", () => {
+      expect(convertSchema(string().setPrivate(true).setDefault("x"), ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        default: { state: "plain", value: "x" },
+      });
+    });
+
+    it("serializes a Date default to an ISO string inside the wrapper default", () => {
+      const defaultDate = new Date("2024-01-01T00:00:00.000Z");
+      const result = convertSchema(date().setPrivate(true).setDefault(defaultDate), ctx);
+      expect(result.default).toEqual({ state: "plain", value: "2024-01-01T00:00:00.000Z" });
+      expect(JSON.stringify(result.oneOf)).not.toContain('"default"');
+    });
+
+    it("puts the meta annotation keys on the wrapper, not on the inner value", () => {
+      const schema = string()
+        .setPrivate(true)
+        .setMeta({ id: "secret", title: "Secret", description: "A secret", deprecated: true });
+      expect(convertSchema(schema, ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: { type: "string" } }, required: ["state"] },
+          masked,
+        ],
+        $id: "secret",
+        title: "Secret",
+        description: "A secret",
+        deprecated: true,
+      });
+    });
+
+    it("keeps pass-through meta keys on the inner value, where they describe the value", () => {
+      const schema = string()
+        .setPrivate(true)
+        .setMeta({ title: "Email", examples: ["a@b.nl"], format: "email" });
+      expect(convertSchema(schema, ctx)).toEqual({
+        oneOf: [
+          {
+            type: "object",
+            properties: {
+              state: { const: "plain" },
+              value: { type: "string", examples: ["a@b.nl"], format: "email" },
+            },
+            required: ["state"],
+          },
+          masked,
+        ],
+        title: "Email",
+      });
+    });
+
+    it("keeps the default on the wrapper of a non-mandatory field in a strict object", () => {
+      const schema = object({ secret: string().optional().setPrivate(true).setDefault("x") });
+      const result = convertSchema(schema, { ...ctx, strict: true, unionKeyword: "anyOf" });
+      const secret = result.properties?.secret as { anyOf: Record<string, unknown>[] };
+
+      // strict wraps the non-mandatory field in anyOf [field, null]; the field is the privacy wrapper
+      expect(secret.anyOf[1]).toEqual({ type: "null" });
+      expect(secret.anyOf[0]?.default).toEqual({ state: "plain", value: "x" });
+      expect(JSON.stringify(secret.anyOf[0]?.anyOf)).not.toContain('"default"');
+    });
+  });
+
   it("carries over a static default value", () => {
     expect(convertSchema(string().setDefault("hi"), ctx)).toEqual({ type: "string", default: "hi" });
   });
@@ -249,8 +337,52 @@ describe("convertSchema", () => {
     const defaultDate = new Date("2024-01-01T00:00:00.000Z");
     expect(convertSchema(date().setDefault(defaultDate), ctx)).toEqual({
       type: "string",
-      format: "date-time",
+      anyOf: [{ format: "date-time" }, { format: "date" }],
       default: defaultDate.toISOString(),
+    });
+  });
+
+  describe("date fields", () => {
+    const dateNode = { type: "string", anyOf: [{ format: "date-time" }, { format: "date" }] };
+
+    it("keeps default and meta on the date node itself, next to anyOf", () => {
+      const schema = date().setDefault(new Date("2024-01-01T00:00:00.000Z")).setMeta({ title: "Start" });
+      expect(convertSchema(schema, ctx)).toEqual({
+        ...dateNode,
+        default: "2024-01-01T00:00:00.000Z",
+        title: "Start",
+      });
+    });
+
+    it("puts the whole date node, anyOf included, inside the privacy wrapper", () => {
+      expect(convertSchema(date().setPrivate(true), ctx)).toEqual({
+        oneOf: [
+          { type: "object", properties: { state: { const: "plain" }, value: dateNode }, required: ["state"] },
+          {
+            type: "object",
+            properties: { state: { const: "masked" }, value: { type: "string" } },
+            required: ["state", "value"],
+          },
+        ],
+      });
+    });
+
+    it("adds nothing for date rules, so no keyword ends up inside one anyOf branch", () => {
+      const schema = date()
+        .min(new Date("2024-01-01T00:00:00Z"))
+        .max(new Date("2025-01-01T00:00:00Z"))
+        .after(new Date("2024-01-01T00:00:00Z"))
+        .before(new Date("2025-01-01T00:00:00Z"));
+      expect(convertSchema(schema, ctx)).toEqual(dateNode);
+    });
+
+    it("moves the type into the branches under strict, as Anthropic rejects type next to anyOf", () => {
+      expect(convertSchema(date(), { ...ctx, strict: true })).toEqual({
+        anyOf: [
+          { type: "string", format: "date-time" },
+          { type: "string", format: "date" },
+        ],
+      });
     });
   });
 

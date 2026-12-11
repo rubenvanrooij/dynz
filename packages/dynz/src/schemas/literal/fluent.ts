@@ -44,7 +44,7 @@ function createFluent<TValue extends LiteralValue, TProps>(
     setIncluded: <P extends boolean | Predicate>(v: P) => setProp("included", v),
     setPrivate: <P extends boolean>(v: P) => setProp("private", v),
     setDefault: (v: TValue) => setProp("default", v),
-    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", config),
+    setUi: <TUI extends JsonRecord>(config: TUI) => setProp("ui", { ...(props as { ui?: JsonRecord }).ui, ...config }),
     setMeta: <M extends SchemaMeta>(meta: M) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, ...meta }),
     describe: (description: string) => setProp("meta", { ...(props as { meta?: SchemaMeta }).meta, description }),
   } as LiteralFluent<TValue, TProps>;

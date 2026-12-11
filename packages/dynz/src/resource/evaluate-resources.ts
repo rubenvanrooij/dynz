@@ -43,6 +43,8 @@ export type ResourceResolvers = Record<string, ResourceResolver>;
  * its dependency settled is dropped. Rounds are capped at the number of declared resources
  * plus one, so a cycle between resources terminates (with an unspecified result).
  *
+ * @param now - The current time for `now()` and `age()` in `key`, `enabled` and `included`;
+ *   the clock when not given. `validate` passes its `now` option.
  * @returns the states by resource instance path, ready to pass as `resources` in a
  *   resolve context
  * @throws when an enabled resource has no resolver, or a resolver throws
@@ -59,11 +61,12 @@ export type ResourceResolvers = Record<string, ResourceResolver>;
 export async function evaluateResources(
   schema: Schema,
   values: unknown,
-  resolvers: ResourceResolvers
+  resolvers: ResourceResolvers,
+  now?: Date
 ): Promise<ResourceStates> {
   const maxRounds = findResources(schema).length + 1;
   let states: ResourceStates = {};
-  let enabled = getEnabledResources(schema, values, states);
+  let enabled = getEnabledResources(schema, values, states, now);
 
   for (let round = 0; round < maxRounds; round++) {
     // values are fixed, so an instance with a state has its current key
@@ -77,7 +80,7 @@ export async function evaluateResources(
       ...states,
       ...Object.fromEntries(await Promise.all(todo.map((instance) => lookup(instance, resolvers)))),
     };
-    enabled = getEnabledResources(schema, values, states);
+    enabled = getEnabledResources(schema, values, states, now);
   }
 
   return Object.fromEntries(enabled.flatMap(({ path }) => (path in states ? [[path, states[path]]] : [])));
@@ -115,9 +118,15 @@ const NEVER_ABORTED = new AbortController().signal;
  * resolves to `undefined`.
  *
  * @param resources - States of the resources looked up so far
+ * @param now - The current time for `now()` and `age()`; the clock when not given
  */
-export function getEnabledResources(schema: Schema, values: unknown, resources?: ResourceStates): EnabledResource[] {
-  const context: ResolveContext = { schema, values, resources };
+export function getEnabledResources(
+  schema: Schema,
+  values: unknown,
+  resources?: ResourceStates,
+  now?: Date
+): EnabledResource[] {
+  const context: ResolveContext = { schema, values, resources, now };
 
   return findResources(schema)
     .flatMap((declaration) =>
@@ -149,9 +158,9 @@ export function getEnabledResources(schema: Schema, values: unknown, resources?:
 function isDeclaredOn(
   objectPath: string,
   resource: ResourceDeclaration["resource"],
-  { schema, values, resources }: ResolveContext
+  { schema, values, resources, now }: ResolveContext
 ): boolean {
-  if (!isIncluded(schema, objectPath, values, resources)) {
+  if (!isIncluded(schema, objectPath, values, resources, now)) {
     return false;
   }
 

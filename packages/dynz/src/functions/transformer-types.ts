@@ -8,9 +8,11 @@ import type { DivideFunction } from "./divide-function";
 import type { EndOfFunction } from "./end-of-function";
 import type { FloorFunction } from "./floor-function";
 import type { LookupFunction } from "./lookup-function";
+import type { LowercaseFunction } from "./lowercase-function";
 import type { MaxFunction } from "./max-function";
 import type { MinFunction } from "./min-function";
 import type { MultiplyFunction } from "./multiply-function";
+import type { NowFunction } from "./now-function";
 import type { PluckFunction } from "./pluck-function";
 import type { SinFunction } from "./sin-function";
 import type { SizeFunction } from "./size-function";
@@ -18,6 +20,8 @@ import type { StartOfFunction } from "./start-of-function";
 import type { SubFunction } from "./sub-function";
 import type { SumFunction } from "./sum-function";
 import type { TanFunction } from "./tan-function";
+import type { TrimFunction } from "./trim-function";
+import type { UppercaseFunction } from "./uppercase-function";
 
 /**
  * A transformer computes/transforms values for use in rules or predicates.
@@ -65,6 +69,7 @@ export type Transformer =
   | SumFunction
   | TanFunction
   | AgeFunction
+  | NowFunction
   | SubFunction
   | MultiplyFunction
   | DivideFunction
@@ -72,4 +77,7 @@ export type Transformer =
   | DateAddFunction
   | DateDiffFunction
   | EndOfFunction
-  | StartOfFunction;
+  | StartOfFunction
+  | LowercaseFunction
+  | UppercaseFunction
+  | TrimFunction;

@@ -43,6 +43,6 @@ export const maxEntriesRule: RuleFn<
     : {
         code: "max_entries",
         max: max,
-        message: `The value ${value} for schema ${path} should have a maximum of ${max} entries`,
+        message: `The value ${value} for schema ${path} has more than ${max} entries`,
       };
 };
