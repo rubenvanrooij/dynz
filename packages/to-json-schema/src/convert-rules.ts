@@ -125,12 +125,13 @@ export function applyRule(
     }
 
     case "max_precision": {
-      const maxPrecision = resolveStatic(rule.maxPrecision);
-      if (maxPrecision.ok) {
-        setKeyword(jsonSchema, "multipleOf", 1 / 10 ** (maxPrecision.value as number));
-      } else {
-        reportIssue(context, `"max_precision" rule with a non-static value cannot be converted to JSON Schema.`);
-      }
+      // dynz counts decimal places. The closest keyword, "multipleOf: 10^-n", is evaluated in
+      // floating point (0.07 / 0.01 === 7.000000000000001), so validators reject values dynz
+      // accepts. Emit nothing rather than a constraint that is stricter than dynz.
+      reportIssue(
+        context,
+        `"max_precision" rule has no exact JSON Schema equivalent ("multipleOf" rejects valid decimals due to floating point).`
+      );
       break;
     }
 
