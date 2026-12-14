@@ -38,11 +38,23 @@ describe("applyRule", () => {
     expect(jsonSchema).toEqual({ minProperties: 1, maxProperties: 3 });
   });
 
-  it("maps max_precision to multipleOf", () => {
+  it("emits nothing for max_precision, since multipleOf rejects valid decimals", () => {
     const jsonSchema: JsonSchema = {};
     applyRule(jsonSchema, { type: "max_precision", maxPrecision: v(2) }, "number", ctx);
 
-    expect(jsonSchema.multipleOf).toBeCloseTo(0.01);
+    expect(jsonSchema).toEqual({});
+  });
+
+  it("reports max_precision as an issue: a warning in 'warn' mode, an error in 'throw' mode", () => {
+    const rule = { type: "max_precision", maxPrecision: v(2) } as const;
+    const message = `$: "max_precision" rule has no exact JSON Schema equivalent ("multipleOf" rejects valid decimals due to floating point).`;
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    applyRule({}, rule, "number", { ...ctx, errorMode: "warn" });
+    expect(warn.mock.calls).toEqual([[`[@dynz/to-json-schema] ${message}`]]);
+    warn.mockRestore();
+
+    expect(() => applyRule({}, rule, "number", { ...ctx, errorMode: "throw" })).toThrow(message);
   });
 
   it("maps a regex rule to an anchored ECMAScript pattern", () => {
