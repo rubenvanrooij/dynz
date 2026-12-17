@@ -55,6 +55,7 @@
   },
   "devDependencies": {
     "@dynz/form-resources": "workspace:*",
+    "@types/node": "^22.20.8",
     "@vue/test-utils": "^2.4.11",
     "dynz": "workspace:*",
     "happy-dom": "^21.0.4",
