@@ -3,12 +3,14 @@ import { defineConfig } from "tsdown";
 /** Internal, never published: bundled into this package, code and types. */
 const BUNDLED = "@dynz/form-resources";
 
+const EXTERNAL = ["react", "react-dom", "react/jsx-runtime", "react-hook-form", "dynz"];
+
 export default defineConfig([
   {
     entry: ["./src/index.tsx"],
     clean: true,
     format: ["esm", "cjs"],
-    external: ["react", "react-dom", "react/jsx-runtime", "react-hook-form"],
+    external: EXTERNAL,
     noExternal: [BUNDLED],
     minify: false,
     dts: { resolve: [BUNDLED] },
@@ -18,7 +20,7 @@ export default defineConfig([
     entry: ["./src/index.tsx"],
     clean: true,
     format: ["esm", "cjs"],
-    external: ["react", "react-dom", "react/jsx-runtime", "react-hook-form"],
+    external: EXTERNAL,
     noExternal: [BUNDLED],
     minify: true,
     dts: false,
