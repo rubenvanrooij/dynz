@@ -1,5 +1,13 @@
 # @dynz/to-json-schema
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [c8747f4]
+- Updated dependencies [a245fc7]
+  - dynz@1.6.0
+
 ## 0.3.0
 
 ### Minor Changes
